@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: bp-monitor
+
+  config:
+    # Local development: pull the Resend API key (resend.api.key) from a git-ignored, unpackaged
+    # secrets file. Silently skipped when absent, e.g. in production.
+    import: optional:file:./src/main/resources/bp-monitor-secret.properties
+
+  # File-based H2 database; data persists under ./data. In Docker, SPRING_DATASOURCE_URL points at the
+  # /data volume. DB_CLOSE_DELAY=-1 keeps the embedded DB open for the JVM's life (without it H2 shuts
+  # down when the last pooled connection is retired).
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/bpmonitor;DB_CLOSE_DELAY=-1}
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+  # SMTP server used for verification / reset / reminder / results emails (Resend by default).
+  mail:
+    host: ${MAIL_HOST:smtp.resend.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:resend}          # Resend SMTP always uses the literal user name "resend"
+    password: ${MAIL_PASSWORD:${resend.api.key:}}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+server:
+  port: ${SERVER_PORT:8082}
+  # Behind the shared proxy the connection Tomcat sees is from a proxy container.
+  forward-headers-strategy: framework
+  ssl:
+    enabled: ${SSL_ENABLED:true}
+    key-store: ${SSL_KEYSTORE:file:./certs/localhost.p12}
+    key-store-type: PKCS12
+    key-store-password: ${SSL_KEYSTORE_PASSWORD:changeit}
+  error:
+    include-message: always
+  servlet:
+    session:
+      cookie:
+        # Scoped to this app's path prefix so it doesn't collide with other apps on the same domain.
+        path: ${app.base-path}
+        http-only: true
+        secure: ${COOKIE_SECURE:true}
+        same-site: lax
+
+app:
+  # Path prefix the app is served under behind the shared carle7-edge proxy; "/" for local dev.
+  base-path: ${APP_BASE_PATH:/}
+  # Public URL of the web UI incl. its path prefix; used to build the links in emails. The default is the Vite dev server.
+  base-url: ${APP_BASE_URL:https://localhost:5174/bp-monitor}
+  # Used for a user's local time when their browser's time zone is not known.
+  default-time-zone: ${APP_TIME_ZONE:Europe/London}
+  auth:
+    verification-token-ttl: 24h
+    reset-token-ttl: 1h
+  mail:
+    from: ${MAIL_FROM:noreply@carle7.com}      # must be on the domain verified in Resend
+    # DEV ONLY: also write email links to the application log. Never enable in production.
+    log-links: ${MAIL_LOG_LINKS:false}
+  reminders:
+    enabled: ${REMINDERS_ENABLED:true}
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health

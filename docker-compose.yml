@@ -1,0 +1,49 @@
+services:
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      # Caddy terminates TLS in front of this service - it only ever talks plain HTTP over the
+      # Docker network, so the backend's own HTTPS (dev keystore) is turned off here.
+      SSL_ENABLED: "false"
+      # Scopes the session/CSRF cookies to this app's path prefix (see SecurityConfig).
+      APP_BASE_PATH: /bp-monitor
+      # Used to build the links in emails - the public URL incl. path prefix.
+      APP_BASE_URL: ${APP_BASE_URL:-https://carle7.com/bp-monitor}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/London}
+      # Explicit path: a relative one would resolve against the container's working directory.
+      DB_URL: jdbc:h2:file:/data/bpmonitor;DB_CLOSE_DELAY=-1
+      # Resend API key, used as the SMTP password.
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?set MAIL_PASSWORD (Resend API key) in .env}
+    volumes:
+      - h2-data:/data
+    expose:
+      - "8080"
+    mem_limit: 1g
+
+  caddy:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    expose:
+      - "80"
+    networks:
+      # Needed to reach `app` - listing any network here drops compose's implicit default, so it's
+      # named explicitly alongside the shared one below.
+      default: {}
+      # The carle7-edge reverse proxy (see that repo) reaches this container by the alias below -
+      # bring that stack up first, since this network is only created there.
+      carle7-edge:
+        aliases:
+          - bp-monitor
+
+networks:
+  carle7-edge:
+    external: true
+
+volumes:
+  h2-data:

@@ -1,0 +1,21 @@
+target/
+out/
+.idea/
+*.iml
+.vscode/
+
+# Credentials
+*secret*.properties
+.env
+
+# H2 file database
+/data/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Local dev TLS certificate and key
+certs/
+
+.mvn/wrapper/maven-wrapper.jar
