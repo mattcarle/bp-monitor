@@ -11,7 +11,6 @@ import com.carle7.bpmonitor.auth.api.Dtos.TokenValidity;
 import com.carle7.bpmonitor.auth.api.Dtos.UserInfo;
 import com.carle7.bpmonitor.auth.api.Dtos.VerifyRequest;
 import com.carle7.bpmonitor.user.AppUserRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,10 +61,10 @@ public class AuthApiController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiMessage> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        if (!accounts.requestPasswordReset(request.email())) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiMessage("No user found"));
-        }
-        return ResponseEntity.ok(new ApiMessage("We've sent a password reset link to " + request.email().trim() + "."));
+        accounts.requestPasswordReset(request.email());
+        // Same response whether or not the address has an account, so this does not reveal which addresses do.
+        return ResponseEntity.ok(new ApiMessage(
+                "If an account exists for " + request.email().trim() + ", we've sent a password reset link to it."));
     }
 
     @GetMapping("/reset-password/validate")

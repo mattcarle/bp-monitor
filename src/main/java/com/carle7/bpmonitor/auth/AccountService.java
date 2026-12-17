@@ -73,7 +73,7 @@ public class AccountService {
         return true;
     }
 
-    /** Emails a reset link. Returns false if no user has that email address. */
+    /** Emails a reset link if a user has that email address; returns whether one did (callers must not reveal it). */
     @Transactional
     public boolean requestPasswordReset(String email) {
         Optional<AppUser> user = users.findByEmail(normalize(email));

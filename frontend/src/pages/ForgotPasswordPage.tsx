@@ -23,9 +23,7 @@ export default function ForgotPasswordPage() {
       const result = await api.forgotPassword(email.trim());
       setSentMessage(result.message);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
-        setError(err.message); // "No user found"
-      } else if (err instanceof ApiError) {
+      if (err instanceof ApiError) {
         setError(err.fieldErrors.email);
         setFormError(err.fieldErrors.email ? null : err.message);
       } else {
