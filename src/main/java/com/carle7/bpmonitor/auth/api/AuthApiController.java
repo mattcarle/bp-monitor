@@ -38,17 +38,16 @@ public class AuthApiController {
 
     @GetMapping("/status")
     public SessionStatus status(Authentication authentication) {
-        String accountUrl = props.oidc().issuer() + "/account";
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken
                 || !authentication.isAuthenticated()) {
-            return new SessionStatus(null, null, accountUrl);
+            return new SessionStatus(null, null);
         }
         UserInfo user = users.findByExternalId(authentication.getName()).map(UserInfo::of).orElse(null);
         PendingProfile pending = null;
         if (user == null && authentication.getPrincipal() instanceof OidcUser oidc) {
             pending = new PendingProfile(oidc.getEmail(), oidc.getFullName());
         }
-        return new SessionStatus(user, pending, accountUrl);
+        return new SessionStatus(user, pending);
     }
 
     /**

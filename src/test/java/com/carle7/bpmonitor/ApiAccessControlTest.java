@@ -132,11 +132,11 @@ class ApiAccessControlTest {
     // ---- status and first-time profile ----------------------------------------------------------------------
 
     @Test
-    void statusWhenLoggedOutOffersTheAccountLink() throws Exception {
+    void statusWhenLoggedOutHasNoUser() throws Exception {
         mvc.perform(get("/api/auth/status")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.user").doesNotExist())
                 .andExpect(jsonPath("$.pendingProfile").doesNotExist())
-                .andExpect(jsonPath("$.accountUrl").value("https://idp.example.test/realms/carle7/account"));
+                .andExpect(jsonPath("$.accountUrl").doesNotExist());
     }
 
     @Test

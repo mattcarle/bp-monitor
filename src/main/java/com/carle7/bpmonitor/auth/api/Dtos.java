@@ -32,8 +32,8 @@ public final class Dtos {
     public record PendingProfile(String email, String fullName) {
     }
 
-    /** What the SPA needs on load: who is logged in (or still needs a profile), and where to manage the account. */
-    public record SessionStatus(UserInfo user, PendingProfile pendingProfile, String accountUrl) {
+    /** What the SPA needs on load: who is logged in, or that they still need to set up a profile. */
+    public record SessionStatus(UserInfo user, PendingProfile pendingProfile) {
     }
 
     /** Where to send the browser to also end the identity provider's session. */

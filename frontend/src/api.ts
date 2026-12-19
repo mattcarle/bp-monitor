@@ -18,8 +18,6 @@ export interface PendingProfile {
 export interface SessionStatus {
   user: UserInfo | null;
   pendingProfile: PendingProfile | null;
-  /** The identity provider's account page (change password, manage passkeys, ...). */
-  accountUrl: string;
 }
 
 export interface ProfileInput {
