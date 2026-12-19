@@ -18,7 +18,7 @@ fi
 curl -sf -o /dev/null http://localhost:8180/realms/carle7 \
   || echo "Warning: the dev IdP is not answering on :8180 - run ./dev-idp.sh first (logging in will fail until it is up)." >&2
 
-export MSYS_NO_PATHCONV=1   # Git Bash must not turn APP_BASE_PATH=/bp-monitor into a Windows file path
+export MSYS2_ENV_CONV_EXCL="APP_BASE_PATH"   # Git Bash must not turn APP_BASE_PATH=/bp-monitor into a Windows file path (not MSYS_NO_PATHCONV: mvnw needs path conversion for its classpath)
 export APP_BASE_PATH="${APP_BASE_PATH:-/bp-monitor}"
 export MAIL_LOG_LINKS="${MAIL_LOG_LINKS:-true}"
 if [ -f certs/dev-cert.pem ] || [ -f certs/localhost-cert.pem ]; then
