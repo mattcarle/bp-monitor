@@ -16,6 +16,15 @@ spring:
     username: sa
     password: ${DB_PASSWORD:}
 
+  # Local development only: dev-backend.sh sets H2_CONSOLE=true. Off everywhere else (Docker never sets it), and
+  # localhost-only even when on. See H2ConsoleConfig.
+  h2:
+    console:
+      enabled: ${H2_CONSOLE:false}
+      path: /h2-console
+      settings:
+        web-allow-others: false
+
   jpa:
     hibernate:
       ddl-auto: update

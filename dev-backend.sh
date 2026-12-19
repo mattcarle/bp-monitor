@@ -21,6 +21,7 @@ curl -sf -o /dev/null http://localhost:8180/realms/carle7 \
 export MSYS2_ENV_CONV_EXCL="APP_BASE_PATH"   # Git Bash must not turn APP_BASE_PATH=/bp-monitor into a Windows file path (not MSYS_NO_PATHCONV: mvnw needs path conversion for its classpath)
 export APP_BASE_PATH="${APP_BASE_PATH:-/bp-monitor}"
 export MAIL_LOG_LINKS="${MAIL_LOG_LINKS:-true}"
+export H2_CONSOLE="${H2_CONSOLE:-true}"        # database console, local only (never enabled in Docker)
 if [ -f certs/dev-cert.pem ] || [ -f certs/localhost-cert.pem ]; then
   scheme=https
 else
@@ -30,4 +31,7 @@ fi
 export APP_BASE_URL="${APP_BASE_URL:-$scheme://localhost:5175/bp-monitor}"
 
 echo "Backend on $scheme://localhost:$port  (app URL $APP_BASE_URL)"
+if [ "$H2_CONSOLE" = "true" ]; then
+  echo "H2 console:  $scheme://localhost:$port/h2-console   JDBC URL jdbc:h2:file:./data/bpmonitor, user sa, no password"
+fi
 exec ./mvnw spring-boot:run

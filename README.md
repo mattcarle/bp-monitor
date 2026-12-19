@@ -12,9 +12,15 @@ Three scripts (run each in its own terminal, Git Bash) start everything:
 
 ```
 ./dev-idp.sh        # dev identity provider (needs Docker Desktop): Keycloak :8180, Mailpit :8025. Also: stop | status | reset | logs
-./dev-backend.sh    # backend on :8082, logging in through the dev IdP; reminder links are also written to the log
+./dev-backend.sh    # backend on :8082, logging in through the dev IdP; reminder links are also written to the log; also the H2 database console
 ./dev-frontend.sh   # Vite dev server on :5175 (proxies /bp-monitor/api to the backend) -> https://localhost:5175/bp-monitor/
 ```
+
+**H2 console (dev only):** `dev-backend.sh` turns it on (`H2_CONSOLE=true`) and prints its address, `https://localhost:8082/h2-console`
+(`http://` if there is no dev certificate). Log in with JDBC URL `jdbc:h2:file:./data/bpmonitor`, user `sa`, no password. It only
+answers to the local machine, and it is off unless `H2_CONSOLE=true`, which the Docker setup never sets. It shares the app's database
+file, so use it while the backend is running, not alongside a second process on the same file.
+
 
 The dev realm (from `carle7-auth`) has test users, all with password `dev-password-1`: `bob@carle7.test` has no BP Monitor profile
 yet, so he gets the first-time page; `alice@carle7.test` and `admin@carle7.test` also exist. New accounts can be registered: the
