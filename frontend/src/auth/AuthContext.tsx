@@ -7,6 +7,7 @@ interface AuthState {
   user: UserInfo | null;
   /** Logged in at the identity provider, but no profile here yet. */
   pendingProfile: PendingProfile | null;
+  hasPasskey: boolean;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -18,12 +19,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserInfo | null>(null);
   const [pendingProfile, setPendingProfile] = useState<PendingProfile | null>(null);
+  const [hasPasskey, setHasPasskey] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const status = await api.status();
       setUser(status.user);
       setPendingProfile(status.pendingProfile);
+      setHasPasskey(status.hasPasskey);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load');
@@ -52,8 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ loading, error, user, pendingProfile, refresh, logout }),
-    [loading, error, user, pendingProfile, refresh, logout],
+    () => ({ loading, error, user, pendingProfile, hasPasskey, refresh, logout }),
+    [loading, error, user, pendingProfile, hasPasskey, refresh, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

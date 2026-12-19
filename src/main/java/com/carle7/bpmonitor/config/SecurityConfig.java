@@ -1,6 +1,7 @@
 package com.carle7.bpmonitor.config;
 
 import com.carle7.bpmonitor.auth.LinkingOidcUserService;
+import com.carle7.bpmonitor.auth.PasskeyLookup;
 import com.carle7.bpmonitor.auth.ReturnTo;
 import com.carle7.bpmonitor.auth.api.Dtos.LogoutResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,7 +54,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper, AppProperties props,
                                                    ClientRegistrationRepository registrations,
-                                                   LinkingOidcUserService oidcUserService) throws Exception {
+                                                   LinkingOidcUserService oidcUserService,
+                                                   PasskeyLookup passkeys) throws Exception {
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setCookiePath(appBasePath);
 
@@ -76,6 +78,10 @@ public class SecurityConfig {
                 // Back to the page the user was heading for (see ReturnTo), under the app's public base URL.
                 .successHandler((request, response, authentication) -> {
                     HttpSession session = request.getSession(false);
+                    if (session != null) {
+                        // asked once per login, while the access token is fresh; shown by the app as "Create Passkey" or not
+                        session.setAttribute(PasskeyLookup.ATTRIBUTE, passkeys.hasPasskey(authentication));
+                    }
                     String returnTo = session == null ? null : (String) session.getAttribute(ReturnTo.ATTRIBUTE);
                     if (session != null) {
                         session.removeAttribute(ReturnTo.ATTRIBUTE);

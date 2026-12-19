@@ -33,7 +33,7 @@ public final class Dtos {
     }
 
     /** What the SPA needs on load: who is logged in, or that they still need to set up a profile. */
-    public record SessionStatus(UserInfo user, PendingProfile pendingProfile) {
+    public record SessionStatus(UserInfo user, PendingProfile pendingProfile, boolean hasPasskey) {
     }
 
     /** Where to send the browser to also end the identity provider's session. */

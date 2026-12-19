@@ -18,6 +18,8 @@ export interface PendingProfile {
 export interface SessionStatus {
   user: UserInfo | null;
   pendingProfile: PendingProfile | null;
+  /** The user already has a passkey (so "Create Passkey" is not offered). */
+  hasPasskey: boolean;
 }
 
 export interface ProfileInput {

@@ -1,5 +1,6 @@
 package com.carle7.bpmonitor.auth.api;
 
+import com.carle7.bpmonitor.auth.PasskeyLookup;
 import com.carle7.bpmonitor.auth.ReturnTo;
 import com.carle7.bpmonitor.auth.api.Dtos.PendingProfile;
 import com.carle7.bpmonitor.auth.api.Dtos.SessionStatus;
@@ -9,6 +10,7 @@ import com.carle7.bpmonitor.config.OidcConfig;
 import com.carle7.bpmonitor.user.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -37,17 +39,19 @@ public class AuthApiController {
     }
 
     @GetMapping("/status")
-    public SessionStatus status(Authentication authentication) {
+    public SessionStatus status(Authentication authentication, HttpServletRequest request) {
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken
                 || !authentication.isAuthenticated()) {
-            return new SessionStatus(null, null);
+            return new SessionStatus(null, null, false);
         }
         UserInfo user = users.findByExternalId(authentication.getName()).map(UserInfo::of).orElse(null);
         PendingProfile pending = null;
         if (user == null && authentication.getPrincipal() instanceof OidcUser oidc) {
             pending = new PendingProfile(oidc.getEmail(), oidc.getFullName());
         }
-        return new SessionStatus(user, pending);
+        HttpSession session = request.getSession(false);
+        boolean hasPasskey = session != null && Boolean.TRUE.equals(session.getAttribute(PasskeyLookup.ATTRIBUTE));
+        return new SessionStatus(user, pending, hasPasskey);
     }
 
     /**

@@ -43,7 +43,7 @@ function initialSchedule(schedules: Schedule[]): number | null {
 }
 
 export default function HomePage() {
-  const { user, logout } = useAuth();
+  const { user, hasPasskey, logout } = useAuth();
   const [params, setParams] = useSearchParams();
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -205,18 +205,17 @@ export default function HomePage() {
           </svg>
           BP Monitor
         </h1>
-        <span className="who">{user?.fullName.split(/\s+/)[0]}</span>
-        <a className="icon-btn" href={loginUrl(undefined, false, true)} title="Set up a passkey" aria-label="Set up a passkey">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="8" cy="15" r="4" />
-            <path d="M10.8 12.2 20 3m-3 3 3 3m-6-6 2 2" />
-          </svg>
-        </a>
-        <button type="button" className="icon-btn" onClick={() => void logout()} title="Log out" aria-label="Log out">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
-        </button>
+        {!hasPasskey && (
+          <a className="link-btn passkey-link" href={loginUrl(undefined, false, true)}>Create Passkey</a>
+        )}
+        <div className="account">
+          <button type="button" className="icon-btn" onClick={() => void logout()} title="Log out" aria-label="Log out">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+          </button>
+          <span className="who">{user?.fullName.split(/\s+/)[0]}</span>
+        </div>
       </header>
 
       <main className="page">

@@ -136,7 +136,7 @@ class ApiAccessControlTest {
         mvc.perform(get("/api/auth/status")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.user").doesNotExist())
                 .andExpect(jsonPath("$.pendingProfile").doesNotExist())
-                .andExpect(jsonPath("$.accountUrl").doesNotExist());
+                .andExpect(jsonPath("$.hasPasskey").value(false));
     }
 
     @Test
