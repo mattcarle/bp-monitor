@@ -8,7 +8,7 @@ const backend = process.env.BACKEND_URL || 'https://localhost:8082';
 
 // Self-signed dev certificate (../certs, git-ignored) so the dev site is served over HTTPS (needed for the Secure session
 // cookie and the https links in emails). ../certs/dev-*.pem also covers the LAN address, so a phone can open
-// https://<LAN IP>:5174/bp-monitor/ - see the README to create it; otherwise the localhost cert is used.
+// https://<LAN IP>:5175/bp-monitor/ - see the README to create it; otherwise the localhost cert is used.
 // Only used by the dev server.
 const pick = (name: string) => (existsSync(`../certs/dev-${name}.pem`) ? `../certs/dev-${name}.pem` : `../certs/localhost-${name}.pem`);
 const devHttps = () =>
@@ -46,7 +46,8 @@ export default defineConfig(({ mode, command }) => {
       },
     ],
     server: {
-      port: 5174,
+      port: 5175,
+      strictPort: true,
       // listen on every network interface, so the dev server can be opened from a phone on the LAN
       host: true,
       https: command === 'serve' ? devHttps() : undefined,

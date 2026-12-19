@@ -4,7 +4,7 @@
 # Reminder links are also written to the log (MAIL_LOG_LINKS=true), so no mail server is needed.
 #
 # HTTPS (using the certificate in certs/) matches the frontend dev server; with no certificate it falls back to plain http.
-# Anything you set in the environment wins, e.g. APP_BASE_URL=https://192.168.1.20:5174/bp-monitor to use it from a phone.
+# Anything you set in the environment wins, e.g. APP_BASE_URL=https://192.168.1.20:5175/bp-monitor to use it from a phone.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +27,7 @@ else
   scheme=http
   export SSL_ENABLED="${SSL_ENABLED:-false}" COOKIE_SECURE="${COOKIE_SECURE:-false}"
 fi
-export APP_BASE_URL="${APP_BASE_URL:-$scheme://localhost:5174/bp-monitor}"
+export APP_BASE_URL="${APP_BASE_URL:-$scheme://localhost:5175/bp-monitor}"
 
 echo "Backend on $scheme://localhost:$port  (app URL $APP_BASE_URL)"
 exec ./mvnw spring-boot:run

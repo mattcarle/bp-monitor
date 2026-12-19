@@ -13,21 +13,21 @@ Three scripts (run each in its own terminal, Git Bash) start everything:
 ```
 ./dev-idp.sh        # dev identity provider (needs Docker Desktop): Keycloak :8180, Mailpit :8025. Also: stop | status | reset | logs
 ./dev-backend.sh    # backend on :8082, logging in through the dev IdP; reminder links are also written to the log
-./dev-frontend.sh   # Vite dev server on :5174 (proxies /bp-monitor/api to the backend) -> https://localhost:5174/bp-monitor/
+./dev-frontend.sh   # Vite dev server on :5175 (proxies /bp-monitor/api to the backend) -> https://localhost:5175/bp-monitor/
 ```
 
 The dev realm (from `carle7-auth`) has test users, all with password `dev-password-1`: `bob@carle7.test` has no BP Monitor profile
 yet, so he gets the first-time page; `alice@carle7.test` and `admin@carle7.test` also exist. New accounts can be registered: the
 verification and password-reset emails land in Mailpit at http://localhost:8025. Keycloak's admin console is http://localhost:8180/admin/
 (admin / admin). `./dev-idp.sh reset` returns the IdP to just those users. The backend's defaults already point at the dev IdP
-(`OIDC_ISSUER`, `OIDC_CLIENT_SECRET`), so nothing needs configuring. Ports 5174 and 8082 are fixed: they are the redirect URIs the dev
+(`OIDC_ISSUER`, `OIDC_CLIENT_SECRET`), so nothing needs configuring. Ports 5175 and 8082 are fixed: they are the redirect URIs the dev
 `bp-monitor` client allows, and the scripts stop with a message if one is taken. The login pages' look is the theme in
 `carle7-auth/themes/bp-monitor` (edit the files and refresh; no restart).
 
 Without a certificate in `certs/` the scripts use plain http instead of https. Environment variables you set still win (for
 example `APP_BASE_URL`, see the phone/LAN section below).
 
-The email links default to https://localhost:5174/bp-monitor (override with `APP_BASE_URL`). If the dev certificate is in `certs/` (copy from portfolio_tracker) run the backend without `SSL_ENABLED=false`/`COOKIE_SECURE=false`, and the Vite dev server then serves HTTPS and proxies to the HTTPS backend (open https://localhost:5174/bp-monitor/). Without certs, use the HTTP commands above and `BACKEND_URL=http://localhost:8082 npm run dev`.
+The email links default to https://localhost:5175/bp-monitor (override with `APP_BASE_URL`). If the dev certificate is in `certs/` (copy from portfolio_tracker) run the backend without `SSL_ENABLED=false`/`COOKIE_SECURE=false`, and the Vite dev server then serves HTTPS and proxies to the HTTPS backend (open https://localhost:5175/bp-monitor/). Without certs, use the HTTP commands above and `BACKEND_URL=http://localhost:8082 npm run dev`.
 
 Real emails: put the Resend API key as `resend.api.key=...` in `src/main/resources/bp-monitor-secret.properties` (git-ignored),
 or set `MAIL_PASSWORD`. On Windows Git Bash, a hand-typed backend command needs `MSYS2_ENV_CONV_EXCL=APP_BASE_PATH` in front (not `MSYS_NO_PATHCONV`, which breaks `mvnw`) so `/bp-monitor` isn't
@@ -53,11 +53,11 @@ rewritten into a file path. Tests: `./mvnw test`.
   must include `<APP_BASE_URL>/*`.
 
 ## Opening the dev site from a phone (LAN)
-Vite listens on every interface. For `https://<LAN IP>:5174/bp-monitor/` the dev certificate must include that IP, so create
+Vite listens on every interface. For `https://<LAN IP>:5175/bp-monitor/` the dev certificate must include that IP, so create
 `certs/dev-cert.pem` / `certs/dev-key.pem` (used instead of the localhost cert when present; change the IP to yours):
 ```
 openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 825 -keyout certs/dev-key.pem -out certs/dev-cert.pem \
   -subj "/CN=bp-monitor-dev" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1,IP:192.168.68.81"
 ```
-The phone still shows a self-signed-certificate warning: accept it once. Windows Firewall must allow inbound TCP 5174. For links in
-emails to open on the phone, start the backend with `APP_BASE_URL=https://192.168.68.81:5174/bp-monitor`.
+The phone still shows a self-signed-certificate warning: accept it once. Windows Firewall must allow inbound TCP 5175. For links in
+emails to open on the phone, start the backend with `APP_BASE_URL=https://192.168.68.81:5175/bp-monitor`.

@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(
-        @DefaultValue("https://localhost:5174/bp-monitor") String baseUrl,
+        @DefaultValue("https://localhost:5175/bp-monitor") String baseUrl,
         @DefaultValue("Europe/London") String defaultTimeZone,
         @DefaultValue Oidc oidc,
         @DefaultValue Mail mail,

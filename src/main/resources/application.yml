@@ -59,7 +59,7 @@ app:
   # Path prefix the app is served under behind the shared carle7-edge proxy; "/" for local dev.
   base-path: ${APP_BASE_PATH:/}
   # Public URL of the web UI incl. its path prefix; used to build the links in emails. The default is the Vite dev server.
-  base-url: ${APP_BASE_URL:https://localhost:5174/bp-monitor}
+  base-url: ${APP_BASE_URL:https://localhost:5175/bp-monitor}
   # Used for a user's local time when their browser's time zone is not known.
   default-time-zone: ${APP_TIME_ZONE:Europe/London}
   # The shared identity provider (Keycloak realm in the carle7-auth repo). The defaults are its local dev realm.
