@@ -82,7 +82,7 @@ export function MessageCard({ title, text, link }: { title: string; text: string
   return (
     <Card title={title}>
       <p>{text}</p>
-      <Link className="btn" to={link?.to ?? '/login'}>{link?.label ?? 'Go to login'}</Link>
+      <Link className="btn" to={link?.to ?? '/'}>{link?.label ?? 'Go to login'}</Link>
     </Card>
   );
 }

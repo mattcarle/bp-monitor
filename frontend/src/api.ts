@@ -168,11 +168,6 @@ export function loginUrl(returnTo?: string, register = false): string {
   return `${API}/auth/login${query ? `?${query}` : ''}`;
 }
 
-/** The identity provider's forgot-password form. */
-export function forgotPasswordUrl(): string {
-  return `${API}/auth/forgot-password`;
-}
-
 export const api = {
   status: () => request<SessionStatus>('GET', `${API}/auth/status`),
   /** Where to send the browser to log out of the identity provider too. */

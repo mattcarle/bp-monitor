@@ -32,6 +32,7 @@ rewritten into a file path. Tests: `./mvnw test`.
   schedule's last reading is missing once its day ends.
 - Highest/lowest highlighting ranks individual readings by systolic + diastolic (the same order as their average).
 - Reminder emails link to `/?schedule=ID&date=…&slot=N` (opens the entry box, after login if needed) and `/reminders-off?token=…`.
+- A logged-out visitor is redirected straight to the identity provider (no app login page). `/login` only shows "You are logged out" after logout and "Login failed" after a failed callback, and never redirects by itself, so a persistent failure cannot loop.
 - Login: the SPA sends the browser to `/api/auth/login` (optionally `?returnTo=/path` and `&register=1` for the registration form),
   which redirects to the identity provider (authorization code + PKCE) and back to `/api/auth/oauth2/callback/keycloak`. The first time
   someone arrives with no profile (`pendingProfile` in `/api/auth/status`) the SPA shows `/welcome`, which posts to `/api/me/profile`.
