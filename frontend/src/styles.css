@@ -71,8 +71,11 @@ fieldset.choice legend { padding:0; margin-bottom:4px; font-weight:600; font-siz
 .app { min-height:100dvh; }
 .topbar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 16px; padding-top:max(10px, env(safe-area-inset-top));
   background:var(--accent); color:var(--accent-text); }
-.topbar .brand { flex:1; display:flex; align-items:center; gap:8px; font-size:1.15rem; }
-.topbar .who { font-size:.9rem; opacity:.9; }
+.topbar .brand { flex:1; min-width:0; white-space:nowrap; display:flex; align-items:center; gap:8px; font-size:1.15rem; }
+.topbar .who { font-size:.9rem; opacity:.9; max-width:30vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.icon-btn { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; border:0; border-radius:10px; background:transparent; color:inherit; cursor:pointer; }
+.icon-btn:hover { background:rgba(0,0,0,.12); }
+.icon-btn:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
 .topbar .link-btn { color:inherit; }
 .page { max-width:680px; margin:0 auto; padding:12px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; }
 .banner { margin:0; padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--line); }
