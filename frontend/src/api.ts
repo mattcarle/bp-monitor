@@ -9,13 +9,20 @@ export interface UserInfo {
   timeZone: string;
 }
 
-export interface SessionStatus {
-  user: UserInfo | null;
+/** Logged in at the shared identity provider, but no profile in this app yet. */
+export interface PendingProfile {
+  email: string;
+  fullName: string | null;
 }
 
-export interface RegisterInput {
-  email: string;
-  password: string;
+export interface SessionStatus {
+  user: UserInfo | null;
+  pendingProfile: PendingProfile | null;
+  /** The identity provider's account page (change password, manage passkeys, ...). */
+  accountUrl: string;
+}
+
+export interface ProfileInput {
   fullName: string;
   dateOfBirth: string;
   gender: Gender;
@@ -149,19 +156,23 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/**
+ * The address that starts a login at the identity provider (a full page navigation, not a fetch). `returnTo` is an
+ * in-app path to come back to; `register` opens the registration form instead of the login form.
+ */
+export function loginUrl(returnTo?: string, register = false): string {
+  const params = new URLSearchParams();
+  if (returnTo && returnTo !== '/') params.set('returnTo', returnTo);
+  if (register) params.set('register', '1');
+  const query = params.toString();
+  return `${API}/auth/login${query ? `?${query}` : ''}`;
+}
+
 export const api = {
   status: () => request<SessionStatus>('GET', `${API}/auth/status`),
-  login: (username: string, password: string) =>
-    request<{ message: string }>('POST', `${API}/auth/login`, { form: { username, password } }),
-  logout: () => request<void>('POST', `${API}/auth/logout`),
-  register: (input: RegisterInput) => request<{ message: string }>('POST', `${API}/auth/register`, { json: input }),
-  verify: (token: string) => request<{ message: string }>('POST', `${API}/auth/verify`, { json: { token } }),
-  forgotPassword: (email: string) =>
-    request<{ message: string }>('POST', `${API}/auth/forgot-password`, { json: { email } }),
-  validateResetToken: (token: string) =>
-    request<{ valid: boolean }>('GET', `${API}/auth/reset-password/validate?token=${encodeURIComponent(token)}`),
-  resetPassword: (token: string, password: string) =>
-    request<{ message: string }>('POST', `${API}/auth/reset-password`, { json: { token, password } }),
+  /** Where to send the browser to log out of the identity provider too. */
+  logout: () => request<{ logoutUrl: string }>('POST', `${API}/auth/logout`),
+  createProfile: (input: ProfileInput) => request<UserInfo>('POST', `${API}/me/profile`, { json: input }),
 
   setTimeZone: (timeZone: string) => request<void>('PUT', `${API}/me/time-zone`, { json: { timeZone } }),
 

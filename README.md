@@ -1,15 +1,21 @@
 # BP Monitor
 
 Record blood pressure readings against schedules; mobile-first, single page. Spring Boot 3.5 + H2 (file database) backend,
-React + Vite frontend. Sign-in (self-registration with email verification, password reset) is copied from `portfolio_tracker`,
-without the admin role. The original request is in [docs/original-spec.md](docs/original-spec.md).
+React + Vite frontend. Accounts, passwords, email verification and password reset live at the shared carle7.com identity provider
+(Keycloak, the `carle7-auth` repo); BP Monitor logs in with OpenID Connect and keeps its own profile (date of birth, gender,
+time zone) and readings, keyed by the provider's account id. The original request is in
+[docs/original-spec.md](docs/original-spec.md).
 
 ## Run locally
 
+Start the dev identity provider first (see `carle7-auth`): `docker compose -f docker-compose.dev.yml up -d` there. Its dev realm
+has test users (`bob@carle7.test` / `dev-password-1` has no BP Monitor profile yet, so he gets the first-time page) and catches
+all mail at http://localhost:8025. The backend's defaults already point at it (`OIDC_ISSUER`, `OIDC_CLIENT_SECRET`).
+
 ```
-# backend (http, port 8082); MAIL_LOG_LINKS=true also writes email links to the log
+# backend (http, port 8082); MAIL_LOG_LINKS=true also writes reminder links to the log
 SSL_ENABLED=false COOKIE_SECURE=false APP_BASE_PATH=/bp-monitor APP_BASE_URL=http://localhost:5174/bp-monitor \
-  MAIL_LOG_LINKS=true ./mvnw spring-boot:run
+  MAIL_LOG_LINKS=true ./mvnw spring-boot:run   # APP_BASE_URL must match a redirect URI of the dev `bp-monitor` client
 # frontend (port 5174, proxies /bp-monitor/api to the backend)
 cd frontend && npm install && npm run dev      # open http://localhost:5174/bp-monitor/
 ```
@@ -26,8 +32,17 @@ rewritten into a file path. Tests: `./mvnw test`.
   schedule's last reading is missing once its day ends.
 - Highest/lowest highlighting ranks individual readings by systolic + diastolic (the same order as their average).
 - Reminder emails link to `/?schedule=ID&date=…&slot=N` (opens the entry box, after login if needed) and `/reminders-off?token=…`.
-- Deploy: `docker-compose.yml` follows wordwang's (H2 on a volume, caddy alias `bp-monitor` on the `carle7-edge` network). The edge
-  proxy still needs a `/bp-monitor` route to `bp-monitor:80` in carle7-edge's Caddyfile.
+- Login: the SPA sends the browser to `/api/auth/login` (optionally `?returnTo=/path` and `&register=1` for the registration form),
+  which redirects to the identity provider (authorization code + PKCE) and back to `/api/auth/oauth2/callback/keycloak`. The first time
+  someone arrives with no profile (`pendingProfile` in `/api/auth/status`) the SPA shows `/welcome`, which posts to `/api/me/profile`.
+  Logout ends the provider's session too (the SPA navigates to the `logoutUrl` that `POST /api/auth/logout` returns).
+- An existing local user (from before the shared login) is linked to the account on first login by *verified* email; their old
+  password is not carried over. `external_id` on `app_user` is the link; the old `password_hash` column is unused (and NOT NULL in
+  existing databases, so new rows get a placeholder) and the old `auth_token` table is no longer used.
+- Deploy: `docker-compose.yml` follows wordwang's (H2 on a volume, caddy alias `bp-monitor` on the `carle7-edge` network; the edge
+  routes `/bp-monitor`). It needs `BP_MONITOR_CLIENT_SECRET` in `.env` (copy it from carle7-auth's `.env` on the server) and the
+  identity provider reachable at `OIDC_ISSUER` (default https://auth.carle7.com/realms/carle7). The Keycloak client's redirect URIs
+  must include `<APP_BASE_URL>/*`.
 
 ## Opening the dev site from a phone (LAN)
 Vite listens on every interface. For `https://<LAN IP>:5174/bp-monitor/` the dev certificate must include that IP, so create

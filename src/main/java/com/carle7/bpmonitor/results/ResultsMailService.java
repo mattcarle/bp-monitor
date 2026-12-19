@@ -63,8 +63,8 @@ public class ResultsMailService {
     }
 
     @Transactional
-    public void emailResults(String username, Long scheduleId, List<String> recipientInput) {
-        AppUser user = users.findByUsername(username).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Not logged in."));
+    public void emailResults(String subject, Long scheduleId, List<String> recipientInput) {
+        AppUser user = users.findByExternalId(subject).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Not logged in."));
         Schedule schedule = schedules.findByIdAndUserId(scheduleId, user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Schedule not found."));
         if (!schedule.isCompleted()) {

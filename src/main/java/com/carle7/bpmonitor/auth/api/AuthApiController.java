@@ -1,82 +1,70 @@
 package com.carle7.bpmonitor.auth.api;
 
-import jakarta.validation.Valid;
-import com.carle7.bpmonitor.auth.AccountService;
-import com.carle7.bpmonitor.auth.api.Dtos.ApiMessage;
-import com.carle7.bpmonitor.auth.api.Dtos.ForgotPasswordRequest;
-import com.carle7.bpmonitor.auth.api.Dtos.RegisterRequest;
-import com.carle7.bpmonitor.auth.api.Dtos.ResetPasswordRequest;
+import com.carle7.bpmonitor.auth.ReturnTo;
+import com.carle7.bpmonitor.auth.api.Dtos.PendingProfile;
 import com.carle7.bpmonitor.auth.api.Dtos.SessionStatus;
-import com.carle7.bpmonitor.auth.api.Dtos.TokenValidity;
 import com.carle7.bpmonitor.auth.api.Dtos.UserInfo;
-import com.carle7.bpmonitor.auth.api.Dtos.VerifyRequest;
+import com.carle7.bpmonitor.config.AppProperties;
+import com.carle7.bpmonitor.config.OidcConfig;
 import com.carle7.bpmonitor.user.AppUserRepository;
-import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+
 /**
- * Public authentication endpoints. Login and logout (POST /api/auth/login, /api/auth/logout)
- * are handled by Spring Security itself - see SecurityConfig.
+ * Public authentication endpoints. Logging in itself happens at the shared identity provider: the browser is sent
+ * to {@code /api/auth/login}, then on to the provider, and comes back through Spring Security's callback (see
+ * SecurityConfig). Logout is {@code POST /api/auth/logout}, also in SecurityConfig.
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthApiController {
 
-    private final AccountService accounts;
     private final AppUserRepository users;
+    private final AppProperties props;
 
-    public AuthApiController(AccountService accounts, AppUserRepository users) {
-        this.accounts = accounts;
+    public AuthApiController(AppUserRepository users, AppProperties props) {
         this.users = users;
+        this.props = props;
     }
 
     @GetMapping("/status")
     public SessionStatus status(Authentication authentication) {
-        UserInfo user = authentication == null ? null
-                : users.findByUsername(authentication.getName()).map(UserInfo::of).orElse(null);
-        return new SessionStatus(user);
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<ApiMessage> register(@Valid @RequestBody RegisterRequest request) {
-        accounts.register(request);
-        // Same response whether or not the address already had an account.
-        return ResponseEntity.accepted().body(new ApiMessage(
-                "If that address can be registered, we've sent a verification link to it."));
-    }
-
-    @PostMapping("/verify")
-    public ResponseEntity<ApiMessage> verify(@Valid @RequestBody VerifyRequest request) {
-        if (!accounts.verifyEmail(request.token())) {
-            return ResponseEntity.badRequest().body(new ApiMessage("This verification link is invalid or has expired."));
+        String accountUrl = props.oidc().issuer() + "/account";
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken
+                || !authentication.isAuthenticated()) {
+            return new SessionStatus(null, null, accountUrl);
         }
-        return ResponseEntity.ok(new ApiMessage("Your account is now active."));
-    }
-
-    @PostMapping("/forgot-password")
-    public ResponseEntity<ApiMessage> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        accounts.requestPasswordReset(request.email());
-        // Same response whether or not the address has an account, so this does not reveal which addresses do.
-        return ResponseEntity.ok(new ApiMessage(
-                "If an account exists for " + request.email().trim() + ", we've sent a password reset link to it."));
-    }
-
-    @GetMapping("/reset-password/validate")
-    public TokenValidity validateResetToken(@RequestParam String token) {
-        return new TokenValidity(accounts.isResetTokenValid(token));
-    }
-
-    @PostMapping("/reset-password")
-    public ResponseEntity<ApiMessage> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        if (!accounts.resetPassword(request.token(), request.password())) {
-            return ResponseEntity.badRequest().body(new ApiMessage("This password reset link is invalid or has expired."));
+        UserInfo user = users.findByExternalId(authentication.getName()).map(UserInfo::of).orElse(null);
+        PendingProfile pending = null;
+        if (user == null && authentication.getPrincipal() instanceof OidcUser oidc) {
+            pending = new PendingProfile(oidc.getEmail(), oidc.getFullName());
         }
-        return ResponseEntity.ok(new ApiMessage("Your password has been updated."));
+        return new SessionStatus(user, pending, accountUrl);
+    }
+
+    /**
+     * Starts a login: remembers where to come back to, then redirects to the identity provider.
+     * {@code register} opens its registration form instead of the login form.
+     */
+    @GetMapping("/login")
+    public void login(@RequestParam(required = false) String returnTo, @RequestParam(required = false) String register,
+                      HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (ReturnTo.isSafe(returnTo)) {
+            request.getSession(true).setAttribute(ReturnTo.ATTRIBUTE, returnTo);
+        } else if (request.getSession(false) != null) {
+            request.getSession(false).removeAttribute(ReturnTo.ATTRIBUTE);
+        }
+        // Absolute, because the app is served under a path prefix that the edge proxy strips.
+        response.sendRedirect(props.baseUrl() + OidcConfig.AUTHORIZATION_PATH + "/" + OidcConfig.REGISTRATION_ID
+                + (register != null ? "?register=1" : ""));
     }
 }

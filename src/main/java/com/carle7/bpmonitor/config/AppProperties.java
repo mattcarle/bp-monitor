@@ -3,19 +3,19 @@ package com.carle7.bpmonitor.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-import java.time.Duration;
-
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(
         @DefaultValue("https://localhost:5174/bp-monitor") String baseUrl,
         @DefaultValue("Europe/London") String defaultTimeZone,
-        @DefaultValue Auth auth,
+        @DefaultValue Oidc oidc,
         @DefaultValue Mail mail,
         @DefaultValue Reminders reminders) {
 
-    public record Auth(
-            @DefaultValue("24h") Duration verificationTokenTtl,
-            @DefaultValue("1h") Duration resetTokenTtl) {
+    /** The shared identity provider (Keycloak realm). The defaults match the dev realm in carle7-auth. */
+    public record Oidc(
+            @DefaultValue("http://localhost:8180/realms/carle7") String issuer,
+            @DefaultValue("bp-monitor") String clientId,
+            @DefaultValue("dev-secret-bp-monitor") String clientSecret) {
     }
 
     public record Mail(

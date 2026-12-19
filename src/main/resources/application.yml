@@ -62,9 +62,11 @@ app:
   base-url: ${APP_BASE_URL:https://localhost:5174/bp-monitor}
   # Used for a user's local time when their browser's time zone is not known.
   default-time-zone: ${APP_TIME_ZONE:Europe/London}
-  auth:
-    verification-token-ttl: 24h
-    reset-token-ttl: 1h
+  # The shared identity provider (Keycloak realm in the carle7-auth repo). The defaults are its local dev realm.
+  oidc:
+    issuer: ${OIDC_ISSUER:http://localhost:8180/realms/carle7}
+    client-id: ${OIDC_CLIENT_ID:bp-monitor}
+    client-secret: ${OIDC_CLIENT_SECRET:dev-secret-bp-monitor}
   mail:
     from: ${MAIL_FROM:noreply@carle7.com}      # must be on the domain verified in Resend
     # DEV ONLY: also write email links to the application log. Never enable in production.

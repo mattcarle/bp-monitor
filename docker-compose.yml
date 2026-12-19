@@ -15,8 +15,12 @@ services:
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/London}
       # Explicit path: a relative one would resolve against the container's working directory.
       DB_URL: jdbc:h2:file:/data/bpmonitor;DB_CLOSE_DELAY=-1
-      # Resend API key, used as the SMTP password.
+      # Resend API key, used as the SMTP password (reminder and results emails).
       MAIL_PASSWORD: ${MAIL_PASSWORD:?set MAIL_PASSWORD (Resend API key) in .env}
+      # Login is delegated to the shared identity provider (the carle7-auth repo). The app reaches it over its
+      # public URL, so no shared Docker network is needed. The secret is the `bp-monitor` client's, from carle7-auth's .env.
+      OIDC_ISSUER: ${OIDC_ISSUER:-https://auth.carle7.com/realms/carle7}
+      OIDC_CLIENT_SECRET: ${BP_MONITOR_CLIENT_SECRET:?set BP_MONITOR_CLIENT_SECRET (the bp-monitor client secret from carle7-auth's .env) in .env}
     volumes:
       - h2-data:/data
     expose:

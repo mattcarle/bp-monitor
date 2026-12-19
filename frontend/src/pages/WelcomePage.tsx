@@ -1,21 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError, type Gender } from '../api';
+import { useAuth } from '../auth/AuthContext';
 import { todayIso } from '../dates';
-import { Card, Field, FormError, MessageCard, SubmitButton } from '../components/ui';
-import { validateConfirm, validateDob, validateEmail, validateFullName, validatePassword } from '../validation';
+import { Card, Field, FormError, SubmitButton } from '../components/ui';
+import { validateDob, validateFullName } from '../validation';
 
-export default function RegisterPage() {
-  const [fullName, setFullName] = useState('');
+/** First visit: the account exists at the identity provider; BP Monitor just needs a few details of its own. */
+export default function WelcomePage() {
+  const { pendingProfile, refresh, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname: string; search: string } } | null)?.from;
+
+  const [fullName, setFullName] = useState(pendingProfile?.fullName ?? '');
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -23,9 +26,6 @@ export default function RegisterPage() {
       fullName: validateFullName(fullName),
       dateOfBirth: validateDob(dob, todayIso()),
       gender: gender ? undefined : 'Please choose Male or Female',
-      email: validateEmail(email),
-      password: validatePassword(password),
-      confirm: validateConfirm(password, confirm),
     };
     setErrors(found);
     setFormError(null);
@@ -33,15 +33,14 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      await api.register({
-        email: email.trim(),
-        password,
+      await api.createProfile({
         fullName: fullName.trim(),
         dateOfBirth: dob,
         gender,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
-      setDone(true);
+      await refresh(); // now has a profile, so the routes let them in
+      navigate(from ? from.pathname + from.search : '/', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors);
@@ -49,22 +48,12 @@ export default function RegisterPage() {
       } else {
         setFormError('Something went wrong. Please try again.');
       }
-    } finally {
       setBusy(false);
     }
   }
 
-  if (done) {
-    return (
-      <MessageCard
-        title="Check your email"
-        text="If that address can be registered, we've sent a verification link to it. Open the link to activate your account."
-      />
-    );
-  }
-
   return (
-    <Card title="Register" subtitle="Your user name is your email address. We'll send a verification link to it.">
+    <Card title="Welcome to BP Monitor" subtitle={`You're signed in as ${pendingProfile?.email}. Tell us a little about you to get started.`}>
       <form onSubmit={onSubmit} noValidate>
         <Field label="Full name" id="fullName" type="text" autoComplete="name" autoFocus
                value={fullName} onChange={setFullName} error={errors.fullName} />
@@ -80,16 +69,12 @@ export default function RegisterPage() {
           ))}
         </fieldset>
         {errors.gender && <p className="error" id="gender-error">{errors.gender}</p>}
-        <Field label="User name (email address)" id="email" type="email" autoComplete="email"
-               value={email} onChange={setEmail} error={errors.email} />
-        <Field label="Password" id="password" type="password" autoComplete="new-password"
-               value={password} onChange={setPassword} error={errors.password} />
-        <Field label="Confirm password" id="confirm" type="password" autoComplete="new-password"
-               value={confirm} onChange={setConfirm} error={errors.confirm} />
         <FormError message={formError} />
-        <SubmitButton busy={busy}>Register</SubmitButton>
+        <SubmitButton busy={busy}>Continue</SubmitButton>
       </form>
-      <div className="links"><Link to="/login">Back to log in</Link></div>
+      <div className="links">
+        <button type="button" className="link-btn" onClick={() => void logout()}>Not you? Log out</button>
+      </div>
     </Card>
   );
 }

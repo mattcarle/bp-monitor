@@ -56,14 +56,14 @@ public class ScheduleService {
     }
 
     @Transactional(readOnly = true)
-    public List<ScheduleDto> list(String username) {
-        AppUser user = user(username);
+    public List<ScheduleDto> list(String subject) {
+        AppUser user = user(subject);
         return schedules.findByUserIdOrderByStartDateAscIdAsc(user.getId()).stream().map(s -> dto(s, user)).toList();
     }
 
     @Transactional
-    public ScheduleDto create(String username, ScheduleRequest request) {
-        AppUser user = user(username);
+    public ScheduleDto create(String subject, ScheduleRequest request) {
+        AppUser user = user(subject);
         Schedule schedule = new Schedule(user, newToken());
         List<LocalTime> times = validate(request, user, null);
         schedule.setStartDate(request.startDate());
@@ -75,8 +75,8 @@ public class ScheduleService {
     }
 
     @Transactional
-    public ScheduleDto update(String username, Long id, ScheduleRequest request) {
-        AppUser user = user(username);
+    public ScheduleDto update(String subject, Long id, ScheduleRequest request) {
+        AppUser user = user(subject);
         Schedule schedule = owned(user, id);
         if (schedule.isCompleted() && changesAnythingButCompletion(schedule, request)) {
             throw new ApiException(HttpStatus.CONFLICT, LOCKED + " Untick \"Marked as Completed\" and save before making other changes.");
@@ -108,16 +108,16 @@ public class ScheduleService {
     }
 
     @Transactional
-    public void delete(String username, Long id) {
-        Schedule schedule = owned(user(username), id);
+    public void delete(String subject, Long id) {
+        Schedule schedule = owned(user(subject), id);
         readings.deleteBySchedule(id);
         reminderLog.deleteBySchedule(id);
         schedules.delete(schedule);
     }
 
     @Transactional(readOnly = true)
-    public GridDto grid(String username, Long id) {
-        AppUser user = user(username);
+    public GridDto grid(String subject, Long id) {
+        AppUser user = user(subject);
         Schedule schedule = owned(user, id);
         ReadingGrid.Grid grid = ReadingGrid.build(schedule, readings.findByScheduleId(id), user.zone(), Instant.now(clock));
         return new GridDto(dto(schedule, user), grid.times().stream().map(t -> t.format(Schedule.TIME)).toList(),
@@ -125,8 +125,8 @@ public class ScheduleService {
     }
 
     @Transactional
-    public void saveReading(String username, Long id, ReadingRequest request) {
-        AppUser user = user(username);
+    public void saveReading(String subject, Long id, ReadingRequest request) {
+        AppUser user = user(subject);
         Schedule schedule = owned(user, id);
         requireNotCompleted(schedule);
         Map<String, String> errors = new LinkedHashMap<>();
@@ -160,8 +160,8 @@ public class ScheduleService {
     }
 
     @Transactional
-    public void deleteReading(String username, Long id, LocalDate date, int slot) {
-        requireNotCompleted(owned(user(username), id));
+    public void deleteReading(String subject, Long id, LocalDate date, int slot) {
+        requireNotCompleted(owned(user(subject), id));
         readings.findByScheduleIdAndReadingDateAndSlotIndex(id, date, slot).ifPresent(readings::delete);
     }
 
@@ -213,8 +213,8 @@ public class ScheduleService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Schedule not found."));
     }
 
-    private AppUser user(String username) {
-        return users.findByUsername(username).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Not logged in."));
+    private AppUser user(String subject) {
+        return users.findByExternalId(subject).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Not logged in."));
     }
 
     private void applyEditable(Schedule schedule, ScheduleRequest request) {

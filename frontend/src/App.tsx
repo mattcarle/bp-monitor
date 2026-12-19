@@ -1,13 +1,10 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { Card } from './components/ui';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
 import RemindersOffPage from './pages/RemindersOffPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import VerifyPage from './pages/VerifyPage';
+import WelcomePage from './pages/WelcomePage';
 
 /** Centres a single card on the page; for the pages that are not the main page. */
 function Centered({ children }: { children?: JSX.Element }) {
@@ -15,7 +12,7 @@ function Centered({ children }: { children?: JSX.Element }) {
 }
 
 export default function App() {
-  const { loading, error, user, refresh } = useAuth();
+  const { loading, error, user, pendingProfile, refresh } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -32,22 +29,28 @@ export default function App() {
     );
   }
 
-  // Pages for visitors who are not logged in go on to the page they were heading for (e.g. the reading an emailed
-  // reminder links to) once logged in.
+  // Visitors who are not logged in go on to the page they were heading for (e.g. the reading an emailed reminder
+  // links to) once logged in. Someone with an account but no profile here yet is sent to set one up first.
   const from = (location.state as { from?: { pathname: string; search: string } } | null)?.from;
-  const publicOnly = (page: JSX.Element) => (user ? <Navigate to={from ? from.pathname + from.search : '/'} replace /> : page);
+  const publicOnly = (page: JSX.Element) =>
+    user ? <Navigate to={from ? from.pathname + from.search : '/'} replace />
+      : pendingProfile ? <Navigate to="/welcome" replace state={{ from }} /> : page;
 
   return (
     <Routes>
-      <Route path="/" element={user ? <HomePage /> : <Navigate to="/login" replace state={{ from: location }} />} />
+      <Route path="/" element={user ? <HomePage />
+        : pendingProfile ? <Navigate to="/welcome" replace state={{ from: location }} />
+        : <Navigate to="/login" replace state={{ from: location }} />} />
 
       <Route element={<Centered />}>
         <Route path="/login" element={publicOnly(<LoginPage />)} />
-        <Route path="/register" element={publicOnly(<RegisterPage />)} />
-        <Route path="/forgot-password" element={publicOnly(<ForgotPasswordPage />)} />
+        <Route path="/welcome" element={pendingProfile ? <WelcomePage /> : <Navigate to="/" replace />} />
+        {/* Accounts, passwords and email verification now live at the shared identity provider. */}
+        <Route path="/register" element={<Navigate to="/login" replace />} />
+        <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+        <Route path="/verify" element={<Navigate to="/login" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/login" replace />} />
         {/* Reachable whether or not someone is logged in (they arrive from an email link). */}
-        <Route path="/verify" element={<VerifyPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/reminders-off" element={<RemindersOffPage />} />
       </Route>
 

@@ -1,46 +1,20 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { ApiError } from '../api';
-import { useAuth } from '../auth/AuthContext';
-import { Card, Field, FormError, SubmitButton } from '../components/ui';
+import { useLocation } from 'react-router-dom';
+import { loginUrl } from '../api';
+import { Card } from '../components/ui';
 
+/** Logging in and creating an account both happen at the shared carle7.com identity provider. */
 export default function LoginPage() {
-  const { login } = useAuth();
   const location = useLocation();
-  const notice = (location.state as { notice?: string } | null)?.notice;
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await login(username.trim(), password);
-      // On success AuthContext now has a user, and the router redirects to the main page.
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
-      setBusy(false);
-    }
-  }
+  const from = (location.state as { from?: { pathname: string; search: string } } | null)?.from;
+  const returnTo = from ? from.pathname + from.search : undefined;
+  const failed = new URLSearchParams(location.search).has('error');
 
   return (
-    <Card title="Log in" subtitle="BP Monitor: record and review your blood pressure.">
-      {notice && <p className="notice">{notice}</p>}
-      <form onSubmit={onSubmit}>
-        <Field label="User name (email address)" id="username" type="email" autoComplete="username" autoFocus required
-               value={username} onChange={setUsername} />
-        <Field label="Password" id="password" type="password" autoComplete="current-password" required
-               value={password} onChange={setPassword} />
-        <FormError message={error} />
-        <SubmitButton busy={busy}>Log in</SubmitButton>
-      </form>
-      <div className="links">
-        <Link to="/register">Register</Link>
-        <Link to="/forgot-password">Forgot password?</Link>
-      </div>
+    <Card title="BP Monitor" subtitle="Record and review your blood pressure.">
+      {failed && <p className="error" role="alert">Sorry, we couldn't log you in. Please try again.</p>}
+      <a className="btn" href={loginUrl(returnTo)}>Log in</a>
+      <a className="btn secondary" href={loginUrl(returnTo, true)}>Create an account</a>
+      <p className="hint">Your carle7.com account works for all of our apps.</p>
     </Card>
   );
 }

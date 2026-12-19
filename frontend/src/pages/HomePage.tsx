@@ -43,7 +43,7 @@ function initialSchedule(schedules: Schedule[]): number | null {
 }
 
 export default function HomePage() {
-  const { user, logout } = useAuth();
+  const { user, logout, accountUrl } = useAuth();
   const [params, setParams] = useSearchParams();
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -205,6 +205,7 @@ export default function HomePage() {
           BP Monitor
         </h1>
         <span className="who">{user?.fullName.split(/\s+/)[0]}</span>
+        {accountUrl && <a className="link-btn" href={accountUrl} target="_blank" rel="noreferrer">Account</a>}
         <button type="button" className="link-btn" onClick={() => void logout()}>Log out</button>
       </header>
 

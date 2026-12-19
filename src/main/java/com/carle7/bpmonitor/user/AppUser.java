@@ -22,7 +22,11 @@ public class AppUser {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Login name: the email address, lower-cased. */
+    /** The user's account id at the shared identity provider (the OIDC `sub` claim). Null only for a row not yet linked. */
+    @Column(name = "external_id", unique = true, length = 64)
+    private String externalId;
+
+    /** The email address, lower-cased (kept in step with {@link #email}; unique). No longer a login name. */
     @Column(nullable = false, unique = true)
     private String username;
 
@@ -43,6 +47,10 @@ public class AppUser {
     @Column(name = "time_zone", nullable = false, length = 60)
     private String timeZone;
 
+    /**
+     * Unused since login moved to the shared identity provider. The column stays NOT NULL in existing
+     * databases, so new rows get an impossible hash; it can be dropped in a later cleanup.
+     */
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -57,31 +65,40 @@ public class AppUser {
         // for JPA
     }
 
-    public AppUser(String email, String fullName, LocalDate dateOfBirth, Gender gender, String timeZone,
-                   String passwordHash) {
-        this.username = email;
+    private static final String NO_PASSWORD = "!external";
+
+    public AppUser(String externalId, String email, String fullName, LocalDate dateOfBirth, Gender gender,
+                   String timeZone) {
+        this.externalId = externalId;
+        this.username = email.toLowerCase();
         this.email = email;
         this.fullName = fullName;
         this.dateOfBirth = dateOfBirth;
         this.gender = gender;
         this.timeZone = timeZone;
-        this.passwordHash = passwordHash;
-        this.active = false;
+        this.passwordHash = NO_PASSWORD;
+        this.active = true;
     }
 
     public Long getId() { return id; }
+    public String getExternalId() { return externalId; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }
     public String getFullName() { return fullName; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public Gender getGender() { return gender; }
     public String getTimeZone() { return timeZone; }
-    public String getPasswordHash() { return passwordHash; }
     public boolean isActive() { return active; }
 
     public ZoneId zone() { return ZoneId.of(timeZone); }
 
     public void setTimeZone(String timeZone) { this.timeZone = timeZone; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+
+    /** Follows an email change at the identity provider (reminders and results go to this address). */
+    public void changeEmail(String newEmail) {
+        this.email = newEmail;
+        this.username = newEmail.toLowerCase();
+    }
     public void setActive(boolean active) { this.active = active; }
 }
