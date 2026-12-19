@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs the backend for local development on port 8082, logging in through the dev IdP (./dev-idp.sh).
+# The OIDC settings need no configuration: the defaults point at the dev IdP and its `bp-monitor` client.
+# Reminder links are also written to the log (MAIL_LOG_LINKS=true), so no mail server is needed.
+#
+# HTTPS (using the certificate in certs/) matches the frontend dev server; with no certificate it falls back to plain http.
+# Anything you set in the environment wins, e.g. APP_BASE_URL=https://192.168.1.20:5174/bp-monitor to use it from a phone.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$repo_root"
+port="${SERVER_PORT:-8082}"
+
+if (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+  echo "Port $port is already in use (an older backend still running?). Stop it, then run this again." >&2
+  exit 1
+fi
+curl -sf -o /dev/null http://localhost:8180/realms/carle7 \
+  || echo "Warning: the dev IdP is not answering on :8180 - run ./dev-idp.sh first (logging in will fail until it is up)." >&2
+
+export APP_BASE_PATH="${APP_BASE_PATH:-/bp-monitor}"
+export MAIL_LOG_LINKS="${MAIL_LOG_LINKS:-true}"
+if [ -f certs/dev-cert.pem ] || [ -f certs/localhost-cert.pem ]; then
+  scheme=https
+else
+  scheme=http
+  export SSL_ENABLED="${SSL_ENABLED:-false}" COOKIE_SECURE="${COOKIE_SECURE:-false}"
+fi
+export APP_BASE_URL="${APP_BASE_URL:-$scheme://localhost:5174/bp-monitor}"
+
+echo "Backend on $scheme://localhost:$port  (app URL $APP_BASE_URL)"
+exec ./mvnw spring-boot:run

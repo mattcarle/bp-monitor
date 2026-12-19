@@ -8,17 +8,24 @@ time zone) and readings, keyed by the provider's account id. The original reques
 
 ## Run locally
 
-Start the dev identity provider first (see `carle7-auth`): `docker compose -f docker-compose.dev.yml up -d` there. Its dev realm
-has test users (`bob@carle7.test` / `dev-password-1` has no BP Monitor profile yet, so he gets the first-time page) and catches
-all mail at http://localhost:8025. The backend's defaults already point at it (`OIDC_ISSUER`, `OIDC_CLIENT_SECRET`).
+Three scripts (run each in its own terminal, Git Bash) start everything:
 
 ```
-# backend (http, port 8082); MAIL_LOG_LINKS=true also writes reminder links to the log
-SSL_ENABLED=false COOKIE_SECURE=false APP_BASE_PATH=/bp-monitor APP_BASE_URL=http://localhost:5174/bp-monitor \
-  MAIL_LOG_LINKS=true ./mvnw spring-boot:run   # APP_BASE_URL must match a redirect URI of the dev `bp-monitor` client
-# frontend (port 5174, proxies /bp-monitor/api to the backend)
-cd frontend && npm install && npm run dev      # open http://localhost:5174/bp-monitor/
+./dev-idp.sh        # dev identity provider (needs Docker Desktop): Keycloak :8180, Mailpit :8025. Also: stop | status | reset | logs
+./dev-backend.sh    # backend on :8082, logging in through the dev IdP; reminder links are also written to the log
+./dev-frontend.sh   # Vite dev server on :5174 (proxies /bp-monitor/api to the backend) -> https://localhost:5174/bp-monitor/
 ```
+
+The dev realm (from `carle7-auth`) has test users, all with password `dev-password-1`: `bob@carle7.test` has no BP Monitor profile
+yet, so he gets the first-time page; `alice@carle7.test` and `admin@carle7.test` also exist. New accounts can be registered: the
+verification and password-reset emails land in Mailpit at http://localhost:8025. Keycloak's admin console is http://localhost:8180/admin/
+(admin / admin). `./dev-idp.sh reset` returns the IdP to just those users. The backend's defaults already point at the dev IdP
+(`OIDC_ISSUER`, `OIDC_CLIENT_SECRET`), so nothing needs configuring. Ports 5174 and 8082 are fixed: they are the redirect URIs the dev
+`bp-monitor` client allows, and the scripts stop with a message if one is taken. The login pages' look is the theme in
+`carle7-auth/themes/bp-monitor` (edit the files and refresh; no restart).
+
+Without a certificate in `certs/` the scripts use plain http instead of https. Environment variables you set still win (for
+example `APP_BASE_URL`, see the phone/LAN section below).
 
 The email links default to https://localhost:5174/bp-monitor (override with `APP_BASE_URL`). If the dev certificate is in `certs/` (copy from portfolio_tracker) run the backend without `SSL_ENABLED=false`/`COOKIE_SECURE=false`, and the Vite dev server then serves HTTPS and proxies to the HTTPS backend (open https://localhost:5174/bp-monitor/). Without certs, use the HTTP commands above and `BACKEND_URL=http://localhost:8082 npm run dev`.
 
