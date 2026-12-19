@@ -30,7 +30,7 @@ example `APP_BASE_URL`, see the phone/LAN section below).
 The email links default to https://localhost:5174/bp-monitor (override with `APP_BASE_URL`). If the dev certificate is in `certs/` (copy from portfolio_tracker) run the backend without `SSL_ENABLED=false`/`COOKIE_SECURE=false`, and the Vite dev server then serves HTTPS and proxies to the HTTPS backend (open https://localhost:5174/bp-monitor/). Without certs, use the HTTP commands above and `BACKEND_URL=http://localhost:8082 npm run dev`.
 
 Real emails: put the Resend API key as `resend.api.key=...` in `src/main/resources/bp-monitor-secret.properties` (git-ignored),
-or set `MAIL_PASSWORD`. On Windows Git Bash, prefix the backend command with `MSYS_NO_PATHCONV=1` so `/bp-monitor` isn't
+or set `MAIL_PASSWORD`. On Windows Git Bash, a hand-typed backend command needs `MSYS_NO_PATHCONV=1` in front so `/bp-monitor` isn't
 rewritten into a file path. Tests: `./mvnw test`.
 
 ## Notes
