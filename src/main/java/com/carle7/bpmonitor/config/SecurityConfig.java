@@ -80,6 +80,12 @@ public class SecurityConfig {
                     if (session != null) {
                         session.removeAttribute(ReturnTo.ATTRIBUTE);
                     }
+                    // Keycloak adds kc_action_status when it has just run an application-initiated action (the passkey
+                    // setup); "success" is shown as a confirmation on the home page.
+                    if ("success".equals(request.getParameter("kc_action_status"))) {
+                        response.sendRedirect(props.baseUrl() + "/?passkey=added");
+                        return;
+                    }
                     response.sendRedirect(props.baseUrl() + (ReturnTo.isSafe(returnTo) ? returnTo : "/"));
                 })
                 .failureHandler((request, response, exception) -> {

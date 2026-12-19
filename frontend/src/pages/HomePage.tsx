@@ -83,6 +83,7 @@ export default function HomePage() {
 
   // first load: schedules, then the one an emailed link points at (or the default)
   useEffect(() => {
+    if (params.get('passkey') === 'added') setNotice('Passkey added. Next time, choose "Sign in with Passkey" on the login page.');
     const linked = Number(params.get('schedule'));
     const date = params.get('date');
     const slot = Number(params.get('slot'));
