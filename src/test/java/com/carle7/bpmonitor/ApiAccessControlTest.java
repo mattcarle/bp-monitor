@@ -236,6 +236,20 @@ class ApiAccessControlTest {
     }
 
     @Test
+    void passkeySetupAsksTheIdentityProviderToRegisterOne() throws Exception {
+        MvcResult start = mvc.perform(get("/api/auth/login").param("passkey", "1")).andExpect(status().is3xxRedirection()).andReturn();
+        assertThat(start.getResponse().getRedirectedUrl()).endsWith("/api/auth/oauth2/authorization/keycloak?passkey=1");
+        MvcResult r = mvc.perform(get("/api/auth/oauth2/authorization/keycloak").param("passkey", "1"))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        assertThat(r.getResponse().getRedirectedUrl())
+                .startsWith("https://idp.example.test/realms/carle7/protocol/openid-connect/auth?")
+                .contains("kc_action=webauthn-register-passwordless", "code_challenge_method=S256", "client_id=bp-monitor");
+        // an ordinary login carries no such request
+        assertThat(mvc.perform(get("/api/auth/oauth2/authorization/keycloak")).andReturn().getResponse().getRedirectedUrl())
+                .doesNotContain("kc_action");
+    }
+
+    @Test
     void logoutEndsTheIdentityProvidersSessionToo() throws Exception {
         mvc.perform(post("/api/auth/logout").with(identity("sub-alice", "alice@example.com", true)).with(csrf()))
                 .andExpect(status().isOk())

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, ApiError, type Grid, type Schedule, type ScheduleInput } from '../api';
+import { api, ApiError, loginUrl, type Grid, type Schedule, type ScheduleInput } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import EmailResultsDialog from '../components/EmailResultsDialog';
 import ReadingDialog from '../components/ReadingDialog';
@@ -205,6 +205,7 @@ export default function HomePage() {
           BP Monitor
         </h1>
         <span className="who">{user?.fullName.split(/\s+/)[0]}</span>
+        <a className="link-btn" href={loginUrl(undefined, false, true)}>Set up passkey</a>
         <button type="button" className="link-btn" onClick={() => void logout()}>Log out</button>
       </header>
 

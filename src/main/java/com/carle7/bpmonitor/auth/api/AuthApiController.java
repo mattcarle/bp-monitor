@@ -52,11 +52,12 @@ public class AuthApiController {
 
     /**
      * Starts a login: remembers where to come back to, then redirects to the identity provider.
-     * {@code register} opens its registration form instead of the login form.
+     * {@code register} opens its registration form instead of the login form; {@code passkey} also asks it to let the
+     * user add a passkey (an application-initiated action, run after login if they are not logged in there yet).
      */
     @GetMapping("/login")
     public void login(@RequestParam(required = false) String returnTo, @RequestParam(required = false) String register,
-                      HttpServletRequest request, HttpServletResponse response) throws IOException {
+                      @RequestParam(required = false) String passkey, HttpServletRequest request, HttpServletResponse response) throws IOException {
         if (ReturnTo.isSafe(returnTo)) {
             request.getSession(true).setAttribute(ReturnTo.ATTRIBUTE, returnTo);
         } else if (request.getSession(false) != null) {
@@ -64,6 +65,6 @@ public class AuthApiController {
         }
         // Absolute, because the app is served under a path prefix that the edge proxy strips.
         response.sendRedirect(props.baseUrl() + OidcConfig.AUTHORIZATION_PATH + "/" + OidcConfig.REGISTRATION_ID
-                + (register != null ? "?register=1" : ""));
+                + (register != null ? "?register=1" : passkey != null ? "?passkey=1" : ""));
     }
 }

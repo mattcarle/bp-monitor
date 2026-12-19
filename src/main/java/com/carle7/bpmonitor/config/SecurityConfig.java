@@ -107,7 +107,10 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Adds PKCE, and (for {@code ?register=1}) sends the user to the identity provider's registration form. */
+    /**
+     * Adds PKCE; for {@code ?register=1} sends the user to the identity provider's registration form; for
+     * {@code ?passkey=1} asks it to run its "register a passkey" action.
+     */
     private static OAuth2AuthorizationRequestResolver authorizationRequestResolver(ClientRegistrationRepository registrations) {
         DefaultOAuth2AuthorizationRequestResolver delegate =
                 new DefaultOAuth2AuthorizationRequestResolver(registrations, OidcConfig.AUTHORIZATION_PATH);
@@ -124,7 +127,15 @@ public class SecurityConfig {
             }
 
             private OAuth2AuthorizationRequest customize(OAuth2AuthorizationRequest authorization, HttpServletRequest request) {
-                if (authorization == null || request.getParameter("register") == null) {
+                if (authorization == null) {
+                    return authorization;
+                }
+                if (request.getParameter("passkey") != null) {
+                    // Keycloak's application-initiated action: after (any needed) login, show its passkey registration page.
+                    return OAuth2AuthorizationRequest.from(authorization)
+                            .additionalParameters(extra -> extra.put("kc_action", "webauthn-register-passwordless")).build();
+                }
+                if (request.getParameter("register") == null) {
                     return authorization;
                 }
                 // Keycloak's registration page takes the same parameters as its login page (it ignores prompt=create).

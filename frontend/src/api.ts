@@ -156,12 +156,14 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string
 
 /**
  * The address that starts a login at the identity provider (a full page navigation, not a fetch). `returnTo` is an
- * in-app path to come back to; `register` opens the registration form instead of the login form.
+ * in-app path to come back to; `register` opens the registration form instead of the login form; `passkey` also
+ * has the identity provider offer to add a passkey to the account.
  */
-export function loginUrl(returnTo?: string, register = false): string {
+export function loginUrl(returnTo?: string, register = false, passkey = false): string {
   const params = new URLSearchParams();
   if (returnTo && returnTo !== '/') params.set('returnTo', returnTo);
   if (register) params.set('register', '1');
+  if (passkey) params.set('passkey', '1');
   const query = params.toString();
   return `${API}/auth/login${query ? `?${query}` : ''}`;
 }
