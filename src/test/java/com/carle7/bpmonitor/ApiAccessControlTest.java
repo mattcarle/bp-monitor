@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -233,6 +234,13 @@ class ApiAccessControlTest {
         assertThat(r.getResponse().getRedirectedUrl())
                 .startsWith("https://idp.example.test/realms/carle7/protocol/openid-connect/registrations?")
                 .contains("response_type=code", "client_id=bp-monitor", "code_challenge_method=S256");
+    }
+
+    @Test
+    void forgotPasswordOpensTheIdentityProvidersResetForm() throws Exception {
+        mvc.perform(get("/api/auth/forgot-password")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "https://idp.example.test/realms/carle7/login-actions/reset-credentials?client_id=bp-monitor"));
     }
 
     @Test

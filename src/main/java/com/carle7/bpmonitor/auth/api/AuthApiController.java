@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Public authentication endpoints. Logging in itself happens at the shared identity provider: the browser is sent
@@ -66,5 +68,12 @@ public class AuthApiController {
         // Absolute, because the app is served under a path prefix that the edge proxy strips.
         response.sendRedirect(props.baseUrl() + OidcConfig.AUTHORIZATION_PATH + "/" + OidcConfig.REGISTRATION_ID
                 + (register != null ? "?register=1" : ""));
+    }
+
+    /** Opens the identity provider's "forgot password" form (themed for this app). Nothing about the user is sent. */
+    @GetMapping("/forgot-password")
+    public void forgotPassword(HttpServletResponse response) throws IOException {
+        response.sendRedirect(props.oidc().issuer() + "/login-actions/reset-credentials?client_id="
+                + URLEncoder.encode(props.oidc().clientId(), StandardCharsets.UTF_8));
     }
 }
