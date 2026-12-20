@@ -236,6 +236,14 @@ class ApiAccessControlTest {
     }
 
     @Test
+    void swaggerAndApiDocsAreNotServedUnlessSwitchedOn() throws Exception {
+        // SWAGGER=true is set only by dev-backend.sh; by default these paths fall under the normal login rule
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/h2-console/")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void passkeySetupAsksTheIdentityProviderToRegisterOne() throws Exception {
         MvcResult start = mvc.perform(get("/api/auth/login").param("passkey", "1")).andExpect(status().is3xxRedirection()).andReturn();
         assertThat(start.getResponse().getRedirectedUrl()).endsWith("/api/auth/oauth2/authorization/keycloak?passkey=1");

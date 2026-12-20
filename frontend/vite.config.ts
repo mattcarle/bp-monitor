@@ -22,6 +22,18 @@ export default defineConfig(({ mode, command }) => {
   // Keep in sync with frontend/Dockerfile's APP_BASE_PATH and the Caddyfile.
   const basePath = env.APP_BASE_PATH || '/bp-monitor/';
   const apiPathPrefix = basePath.replace(/\/$/, '');
+  const swaggerProxy = {
+    target: backend,
+    secure: false,
+    headers: { 'X-Forwarded-Prefix': apiPathPrefix },
+    configure: (proxy: { on: (event: string, handler: (proxyReq: any, req: any) => void) => void }) => {
+      proxy.on('proxyReq', (proxyReq, req) => {
+        proxyReq.setHeader('X-Forwarded-Host', req.headers.host ?? '');
+        proxyReq.setHeader('X-Forwarded-Proto', req.socket.encrypted ? 'https' : 'http');
+      });
+    },
+    rewrite: (path: string) => path.replace(new RegExp(`^${apiPathPrefix}`), ''),
+  };
 
   return {
     base: basePath,
@@ -54,6 +66,10 @@ export default defineConfig(({ mode, command }) => {
       // The frontend calls <basePath>/api/... in dev too (as deployed); the backend itself is mapped at
       // bare /api, so the prefix is stripped.
       proxy: {
+        // Swagger UI (dev backend only, SWAGGER=true): served at <basePath>/swagger-ui.html so that "Try it out" shares the
+        // session cookie, which is scoped to <basePath>. The X-Forwarded-* headers make the backend build links with the prefix, host and https the browser used.
+        [`${apiPathPrefix}/swagger-ui`]: swaggerProxy,
+        [`${apiPathPrefix}/v3/api-docs`]: swaggerProxy,
         [`${apiPathPrefix}/api`]: {
           target: backend,
           secure: false, // self-signed dev certificate

@@ -16,6 +16,12 @@ Three scripts (run each in its own terminal, Git Bash) start everything:
 ./dev-frontend.sh   # Vite dev server on :5175 (proxies /bp-monitor/api to the backend) -> https://localhost:5175/bp-monitor/
 ```
 
+**Swagger UI (dev only):** `dev-backend.sh` also turns on the API docs (`SWAGGER=true`) and prints the address:
+`https://localhost:5175/bp-monitor/swagger-ui.html` (through Vite, so "Try it out" shares your login: log in to the app first, in the same
+browser). The backend serves it directly too, at `https://localhost:8082/swagger-ui.html`, but without your session cookie, so only for browsing.
+GET calls work as you; for POST/PUT/DELETE copy the `XSRF-TOKEN` cookie value into the `X-XSRF-TOKEN` header. Off unless `SWAGGER=true`,
+which the Docker setup never sets.
+
 **H2 console (dev only):** `dev-backend.sh` turns it on (`H2_CONSOLE=true`) and prints its address, `https://localhost:8082/h2-console`
 (`http://` if there is no dev certificate). Log in with JDBC URL `jdbc:h2:file:./data/bpmonitor`, user `sa`, no password. It only
 answers to the local machine, and it is off unless `H2_CONSOLE=true`, which the Docker setup never sets. It shares the app's database

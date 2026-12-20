@@ -91,3 +91,15 @@ management:
     web:
       exposure:
         include: health
+
+# Swagger UI / OpenAPI document: local development only. dev-backend.sh sets SWAGGER=true; everywhere else (Docker never
+# sets it) neither is served. See SwaggerConfig.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER:false}
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
