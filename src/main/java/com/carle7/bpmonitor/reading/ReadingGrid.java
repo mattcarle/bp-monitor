@@ -8,13 +8,15 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * The readings of a schedule laid out as the table the user sees: a row per day, a cell per reading time, with each
- * cell entered / missing / pending, the averages, the highest and lowest readings, and the summary counts.
+ * cell entered / missing / pending, the averages (which the schedule can set to leave out
+ * the highest and lowest readings), the highest and lowest readings, and the summary counts.
  * Pure calculation, so it is used both for the page and for the emailed results.
  */
 public final class ReadingGrid {
@@ -51,18 +53,20 @@ public final class ReadingGrid {
             byCell.put(r.getReadingDate() + "#" + r.getSlotIndex(), r);
         }
 
-        // highest / lowest by systolic + diastolic (the same ordering as their average)
-        Integer maxScore = null;
-        Integer minScore = null;
-        for (Reading r : readings) {
-            int score = r.getSystolic() + r.getDiastolic();
-            if (maxScore == null || score > maxScore) maxScore = score;
-            if (minScore == null || score < minScore) minScore = score;
+        // highest / lowest by systolic + diastolic (the same ordering as their average); only one reading is each,
+        // the earliest if several tie, and neither if they are all the same
+        Reading highest = null;
+        Reading lowest = null;
+        for (Reading r : readings.stream()
+                .sorted(Comparator.comparing(Reading::getReadingDate).thenComparingInt(Reading::getSlotIndex)).toList()) {
+            if (highest == null || score(r) > score(highest)) highest = r;
+            if (lowest == null || score(r) < score(lowest)) lowest = r;
         }
-        boolean distinct = maxScore != null && !maxScore.equals(minScore);
+        boolean distinct = highest != null && score(highest) != score(lowest);
 
         List<Row> rows = new ArrayList<>();
         int entered = 0;
+        int averaged = 0;
         int missing = 0;
         int pending = 0;
         long[] sumSys = new long[times.size()];
@@ -76,10 +80,13 @@ public final class ReadingGrid {
             for (int slot = 0; slot < times.size(); slot++) {
                 Reading r = byCell.get(date + "#" + slot);
                 if (r != null) {
-                    int score = r.getSystolic() + r.getDiastolic();
-                    Extreme extreme = !distinct ? null : score == maxScore ? Extreme.HIGH : score == minScore ? Extreme.LOW : null;
+                    Extreme extreme = !distinct ? null : r == highest ? Extreme.HIGH : r == lowest ? Extreme.LOW : null;
                     cells.add(new Cell(Status.ENTERED, r.getSystolic(), r.getDiastolic(), r.getEnteredAt(), extreme));
                     entered++;
+                    if (extreme != null && schedule.isExcludeExtremes()) {
+                        continue; // shown and counted, but left out of the averages
+                    }
+                    averaged++;
                     sumSys[slot] += r.getSystolic();
                     sumDia[slot] += r.getDiastolic();
                     count[slot]++;
@@ -101,7 +108,7 @@ public final class ReadingGrid {
         for (int slot = 0; slot < times.size(); slot++) {
             averages.add(count[slot] == 0 ? null : average(sumSys[slot], sumDia[slot], count[slot]));
         }
-        Average overall = entered == 0 ? null : average(totalSys, totalDia, entered);
+        Average overall = averaged == 0 ? null : average(totalSys, totalDia, averaged);
         return new Grid(times, rows, averages, overall, new Summary(entered, missing, pending));
     }
 
@@ -122,6 +129,10 @@ public final class ReadingGrid {
     /** The moment the reading is due. */
     public static ZonedDateTime due(List<LocalTime> times, LocalDate date, int slot, ZoneId zone) {
         return ZonedDateTime.of(date, times.get(slot), zone);
+    }
+
+    private static int score(Reading r) {
+        return r.getSystolic() + r.getDiastolic();
     }
 
     private static Average average(long sys, long dia, int n) {

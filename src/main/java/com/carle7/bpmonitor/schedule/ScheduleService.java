@@ -205,7 +205,8 @@ public class ScheduleService {
                 || !r.readingTimes().equals(s.times().stream().map(t -> t.format(Schedule.TIME)).toList())
                 || r.remindersEnabled() != s.isRemindersEnabled()
                 || (minutes != null && minutes != s.getReminderMinutesBefore())
-                || !java.util.Objects.equals(notes, s.getNotes());
+                || !java.util.Objects.equals(notes, s.getNotes())
+                || r.excludeExtremes() != s.isExcludeExtremes();
     }
 
     Schedule owned(AppUser user, Long id) {
@@ -224,6 +225,7 @@ public class ScheduleService {
         String notes = request.notes() == null ? null : request.notes().trim();
         schedule.setNotes(notes == null || notes.isEmpty() ? null : notes);
         schedule.setCompleted(request.completed());
+        schedule.setExcludeExtremes(request.excludeExtremes());
     }
 
     /** Checks the request's rules; returns the parsed reading times. {@code existing} is the schedule being edited. */
@@ -293,7 +295,7 @@ public class ScheduleService {
         LocalDate today = LocalDate.now(clock.withZone(user.zone()));
         return new ScheduleDto(s.getId(), s.name(today), s.getStartDate(), s.getEndDate(), s.getReadingsPerDay(),
                 s.times().stream().map(t -> t.format(Schedule.TIME)).toList(), s.isRemindersEnabled(),
-                s.getReminderMinutesBefore(), s.getNotes(), s.isCompleted(), s.getLastEmailedTo(), s.getLastEmailedAt(),
+                s.getReminderMinutesBefore(), s.getNotes(), s.isCompleted(), s.isExcludeExtremes(), s.getLastEmailedTo(), s.getLastEmailedAt(),
                 readings.countByScheduleId(s.getId()) > 0);
     }
 

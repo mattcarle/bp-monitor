@@ -107,6 +107,49 @@ class ReadingGridTest {
     }
 
     @Test
+    void averagesCanExcludeTheHighestAndLowestReadings() {
+        Schedule s = schedule("2026-12-17", "2026-12-18", "08:00", "17:00");
+        s.setExcludeExtremes(true);
+        List<Reading> readings = List.of(
+                reading(s, "2026-12-17", 0, 130, 80),
+                reading(s, "2026-12-17", 1, 160, 100), // highest
+                reading(s, "2026-12-18", 0, 100, 60),  // lowest
+                reading(s, "2026-12-18", 1, 134, 84));
+        Grid grid = ReadingGrid.build(s, readings, LONDON, at("2026-12-19", "09:00"));
+
+        assertThat(grid.averages()).containsExactly(new ReadingGrid.Average(130, 80), new ReadingGrid.Average(134, 84));
+        assertThat(grid.overall()).isEqualTo(new ReadingGrid.Average(132, 82));
+        assertThat(grid.summary().readings()).isEqualTo(4);
+        assertThat(grid.rows().get(0).cells().get(1).extreme()).isEqualTo(Extreme.HIGH);
+    }
+
+    @Test
+    void noAverageWhenEveryReadingIsExcluded() {
+        Schedule s = schedule("2026-12-17", "2026-12-17", "08:00", "17:00");
+        s.setExcludeExtremes(true);
+        Grid grid = ReadingGrid.build(s, List.of(reading(s, "2026-12-17", 0, 130, 80), reading(s, "2026-12-17", 1, 140, 90)),
+                LONDON, at("2026-12-17", "18:00"));
+        assertThat(grid.averages()).containsOnlyNulls();
+        assertThat(grid.overall()).isNull();
+    }
+
+    @Test
+    void onlyTheEarliestOfTiedReadingsIsHighestOrLowest() {
+        Schedule s = schedule("2026-12-17", "2026-12-18", "08:00", "17:00");
+        s.setExcludeExtremes(true);
+        List<Reading> readings = List.of( // deliberately not in date order
+                reading(s, "2026-12-18", 1, 100, 60),
+                reading(s, "2026-12-18", 0, 160, 100),
+                reading(s, "2026-12-17", 1, 100, 60),
+                reading(s, "2026-12-17", 0, 160, 100));
+        Grid grid = ReadingGrid.build(s, readings, LONDON, at("2026-12-19", "09:00"));
+
+        assertThat(grid.rows().get(0).cells()).extracting(ReadingGrid.Cell::extreme).containsExactly(Extreme.HIGH, Extreme.LOW);
+        assertThat(grid.rows().get(1).cells()).extracting(ReadingGrid.Cell::extreme).containsOnlyNulls();
+        assertThat(grid.overall()).isEqualTo(new ReadingGrid.Average(130, 80)); // the later two are averaged
+    }
+
+    @Test
     void noExtremesWhenAllReadingsAreEqual() {
         Schedule s = schedule("2026-12-17", "2026-12-17", "08:00", "17:00");
         Grid grid = ReadingGrid.build(s, List.of(reading(s, "2026-12-17", 0, 130, 80), reading(s, "2026-12-17", 1, 130, 80)),

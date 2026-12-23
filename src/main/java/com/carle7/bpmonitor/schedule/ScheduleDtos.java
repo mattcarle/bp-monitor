@@ -21,9 +21,10 @@ public final class ScheduleDtos {
             boolean remindersEnabled,
             Integer reminderMinutesBefore,
             @Size(max = 1000, message = "Notes can be at most 1000 characters") String notes,
-            boolean completed) {
+            boolean completed,
+            boolean excludeExtremes) {
         public ScheduleRequest withNotes(String newNotes) {
-            return new ScheduleRequest(startDate, endDate, readingsPerDay, readingTimes, remindersEnabled, reminderMinutesBefore, newNotes, completed);
+            return new ScheduleRequest(startDate, endDate, readingsPerDay, readingTimes, remindersEnabled, reminderMinutesBefore, newNotes, completed, excludeExtremes);
         }
     }
 
@@ -38,6 +39,7 @@ public final class ScheduleDtos {
             int reminderMinutesBefore,
             String notes,
             boolean completed,
+            boolean excludeExtremes,
             String lastEmailedTo,
             Instant lastEmailedAt,
             /** Whether any readings are entered; if so the number of readings and their times are fixed. */

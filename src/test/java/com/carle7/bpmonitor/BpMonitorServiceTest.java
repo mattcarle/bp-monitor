@@ -80,7 +80,7 @@ class BpMonitorServiceTest {
 
     private ScheduleRequest request(String start, String end, String... times) {
         return new ScheduleRequest(LocalDate.parse(start), LocalDate.parse(end), times.length, List.of(times),
-                true, 5, null, false);
+                true, 5, null, false, false);
     }
 
     private ScheduleDto create(String start, String end) {
@@ -149,7 +149,7 @@ class BpMonitorServiceTest {
                 .isInstanceOf(ApiException.class);
 
         ScheduleDto edited = service.update(subject, s.id(), new ScheduleRequest(LocalDate.parse("2026-12-17"),
-                LocalDate.parse("2026-12-23"), 2, List.of("07:00", "19:00"), false, 30, "After coffee", true));
+                LocalDate.parse("2026-12-23"), 2, List.of("07:00", "19:00"), false, 30, "After coffee", true, false));
         assertThat(edited.remindersEnabled()).isFalse();
         assertThat(edited.reminderMinutesBefore()).isEqualTo(30);
         assertThat(edited.notes()).isEqualTo("After coffee");
@@ -206,18 +206,18 @@ class BpMonitorServiceTest {
         ScheduleDto s = create("2026-12-17", "2026-12-23");
         LocalDate day = LocalDate.parse("2026-12-17");
         service.saveReading(subject, s.id(), new ReadingRequest(day, 0, 120, 80));
-        ScheduleRequest done = new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, true);
+        ScheduleRequest done = new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, true, false);
         assertThat(service.update(subject, s.id(), done).completed()).isTrue();
 
         assertThatThrownBy(() -> service.saveReading(subject, s.id(), new ReadingRequest(day, 0, 125, 82))).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.deleteReading(subject, s.id(), day, 0)).isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, "new note", true)))
+        assertThatThrownBy(() -> service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, "new note", true, false)))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getMessage()).contains("Untick"));
-        assertThatThrownBy(() -> service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, false)
+        assertThatThrownBy(() -> service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, false, false)
                 .withNotes("sneaky"))).isInstanceOf(ApiException.class);
 
         // reopening (only the flag changes) works, then edits are possible again
-        assertThat(service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, false)).completed()).isFalse();
+        assertThat(service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), true, 5, null, false, false)).completed()).isFalse();
         service.saveReading(subject, s.id(), new ReadingRequest(day, 0, 125, 82));
     }
 
@@ -248,7 +248,7 @@ class BpMonitorServiceTest {
         jdbc.update("insert into reading (schedule_id, reading_date, slot_index, systolic, diastolic, entered_at) values (?, ?, 0, 120, 80, now())", s.id(), LocalDate.parse("2026-12-18"));
         assertThat(reminders.sendDueReminders(Instant.parse("2026-12-18T07:56:00Z"))).isZero();
 
-        service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), false, 5, null, false));
+        service.update(subject, s.id(), new ScheduleRequest(s.startDate(), s.endDate(), 2, s.readingTimes(), false, 5, null, false, false));
         assertThat(reminders.sendDueReminders(Instant.parse("2026-12-18T16:56:00Z"))).isZero();
         verify(sender, never()).send(any(MimeMessage.class));
     }

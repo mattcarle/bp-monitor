@@ -42,6 +42,7 @@ export interface Schedule {
   reminderMinutesBefore: number;
   notes: string | null;
   completed: boolean;
+  excludeExtremes: boolean;
   lastEmailedTo: string | null;
   lastEmailedAt: string | null;
   /** if any readings are entered, the number of readings and their times are fixed */
@@ -57,6 +58,7 @@ export interface ScheduleInput {
   reminderMinutesBefore: number;
   notes: string | null;
   completed: boolean;
+  excludeExtremes: boolean;
 }
 
 /** DUE: not entered, past its reminder time, next reading not yet due (counted as pending) */

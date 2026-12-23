@@ -50,6 +50,8 @@ rewritten into a file path. Tests: `./mvnw test`.
 - A reading is Missing once the *next* reading is due; the last reading of a day waits for the next day's first reading, and the
   schedule's last reading is missing once its day ends.
 - Highest/lowest highlighting ranks individual readings by systolic + diastolic (the same order as their average).
+- A schedule can exclude the highest and lowest readings (one of each, as highlighted: the earliest if several tie) from its per-time and overall
+  averages; the page and the emailed results say so.
 - Reminder emails link to `/?schedule=ID&date=…&slot=N` (opens the entry box, after login if needed) and `/reminders-off?token=…`.
 - A logged-out visitor is redirected straight to the identity provider (no app login page). `/login` only shows "You are logged out" after logout and "Login failed" after a failed callback, and never redirects by itself, so a persistent failure cannot loop.
 - Login: the SPA sends the browser to `/api/auth/login` (optionally `?returnTo=/path` and `&register=1` for the registration form),

@@ -122,6 +122,8 @@ public class ResultsMailService {
 
     // ---------------------------------------------------------------------------------------------------------
 
+    private static final String EXCLUDED_NOTE = "The highest and lowest readings are excluded from the average calculation.";
+
     static String html(AppUser user, Schedule schedule, String name, Grid grid) {
         String cell = "padding:6px 10px;border:1px solid #d0d7de;text-align:center;";
         StringBuilder b = new StringBuilder();
@@ -157,6 +159,10 @@ public class ResultsMailService {
                 .append("font-weight:bold;background:#f0f3f6\">")
                 .append(grid.overall() == null ? "–" : grid.overall().systolic() + "/" + grid.overall().diastolic())
                 .append("</td></tr></tbody></table>");
+
+        if (schedule.isExcludeExtremes()) {
+            b.append("<p style=\"margin:12px 0\"><strong>").append(EXCLUDED_NOTE).append("</strong></p>");
+        }
 
         b.append("<p style=\"margin:12px 0\">").append(summary(grid)).append("</p>");
         b.append("<p style=\"font-size:13px;color:#5b6b7b\">Highest reading in red, lowest in green. "
@@ -217,6 +223,7 @@ public class ResultsMailService {
         for (var avg : grid.averages()) b.append(String.format("%-10s", avg == null ? "-" : avg.systolic() + "/" + avg.diastolic()));
         b.append('\n');
         b.append("Overall average: ").append(grid.overall() == null ? "-" : grid.overall().systolic() + "/" + grid.overall().diastolic()).append('\n');
+        if (schedule.isExcludeExtremes()) b.append(EXCLUDED_NOTE).append('\n');
         b.append('\n').append(summary(grid)).append('\n');
         if (schedule.getNotes() != null) b.append("\nNotes: ").append(schedule.getNotes()).append('\n');
         return b.toString();

@@ -31,42 +31,47 @@ export default function ReadingsTable({ grid, showTimestamps, locked, onSelect }
   onSelect: (date: string, slot: number) => void;
 }) {
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label="Readings table">
-      <table className="bp-table">
-        <thead>
-          <tr>
-            <th scope="col" className="day"><span className="sr-only">Date</span></th>
-            {grid.times.map((t) => <th scope="col" key={t}>{t}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.rows.map((row) => (
-            <tr key={row.date}>
-              <th scope="row" className="day">{tableDate(row.date)}</th>
-              {row.cells.map((cell, slot) => (
-                <td key={slot} className={cellClass(cell)}>
-                  <button type="button" disabled={locked} onClick={() => onSelect(row.date, slot)}
-                          aria-label={cellLabel(row.date, grid.times[slot], cell)}>
-                    {cell.status === 'ENTERED' ? `${cell.systolic}/${cell.diastolic}`
-                      : cell.status === 'MISSING' ? 'Missing' : cell.status === 'DUE' ? 'Due' : '–'}
-                    {showTimestamps && cell.enteredAt && <small className="ts">{timestamp(cell.enteredAt)}</small>}
-                  </button>
-                </td>
-              ))}
+    <>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Readings table">
+        <table className="bp-table">
+          <thead>
+            <tr>
+              <th scope="col" className="day"><span className="sr-only">Date</span></th>
+              {grid.times.map((t) => <th scope="col" key={t}>{t}</th>)}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="avg">
-            <th scope="row" className="day">Average</th>
-            {grid.averages.map((a, i) => <td key={i}>{fmt(a)}</td>)}
-          </tr>
-          <tr className="avg">
-            <th scope="row" className="day">Overall</th>
-            <td colSpan={grid.times.length}>{fmt(grid.overall)}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {grid.rows.map((row) => (
+              <tr key={row.date}>
+                <th scope="row" className="day">{tableDate(row.date)}</th>
+                {row.cells.map((cell, slot) => (
+                  <td key={slot} className={cellClass(cell)}>
+                    <button type="button" disabled={locked} onClick={() => onSelect(row.date, slot)}
+                            aria-label={cellLabel(row.date, grid.times[slot], cell)}>
+                      {cell.status === 'ENTERED' ? `${cell.systolic}/${cell.diastolic}`
+                        : cell.status === 'MISSING' ? 'Missing' : cell.status === 'DUE' ? 'Due' : '–'}
+                      {showTimestamps && cell.enteredAt && <small className="ts">{timestamp(cell.enteredAt)}</small>}
+                    </button>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="avg">
+              <th scope="row" className="day">Average</th>
+              {grid.averages.map((a, i) => <td key={i}>{fmt(a)}</td>)}
+            </tr>
+            <tr className="avg">
+              <th scope="row" className="day">Overall</th>
+              <td colSpan={grid.times.length}>{fmt(grid.overall)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {grid.schedule.excludeExtremes && (
+        <p className="hint">The highest and lowest readings are excluded from the average calculation.</p>
+      )}
+    </>
   );
 }

@@ -32,6 +32,7 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
   const [reminders, setReminders] = useState(!demo && (schedule?.remindersEnabled ?? true));
   const [minutes, setMinutes] = useState(schedule?.reminderMinutesBefore ?? 5);
   const [notes, setNotes] = useState(schedule?.notes ?? '');
+  const [excludeExtremes, setExcludeExtremes] = useState(schedule?.excludeExtremes ?? false);
   const [completed, setCompleted] = useState(schedule?.completed ?? false);
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
@@ -86,6 +87,7 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
       reminderMinutesBefore: minutes,
       notes: notes.trim() || null,
       completed,
+      excludeExtremes,
     };
     setBusy(true);
     try {
@@ -136,6 +138,11 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
         {show('readingTimes') && <p className="error">{show('readingTimes')}</p>}
         {frozen && <p className="hint frozen">This schedule is marked as completed, so it can't be changed. Untick "Marked as Completed" and save to edit it.</p>}
         {locked && !frozen && <p className="hint">The number of readings and their times can't be changed once readings have been entered.</p>}
+
+        <label className="check">
+          <input type="checkbox" checked={excludeExtremes} disabled={frozen} onChange={(e) => setExcludeExtremes(e.target.checked)} />
+          Exclude highest and lowest readings from the average
+        </label>
 
         <label className="check">
           <input type="checkbox" checked={reminders} disabled={frozen || demo} onChange={(e) => setReminders(e.target.checked)} />

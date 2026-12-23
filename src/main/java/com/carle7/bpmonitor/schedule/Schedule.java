@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import com.carle7.bpmonitor.user.AppUser;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
@@ -59,6 +60,11 @@ public class Schedule {
     @Column(nullable = false)
     private boolean completed;
 
+    /** Leave the highest and lowest readings out of the averages. */
+    @ColumnDefault("false") // so that the column can be added to a table that already has schedules
+    @Column(name = "exclude_extremes", nullable = false)
+    private boolean excludeExtremes;
+
     @Column(name = "last_emailed_to", length = 1000)
     private String lastEmailedTo;
 
@@ -91,6 +97,7 @@ public class Schedule {
     public int getReminderMinutesBefore() { return reminderMinutesBefore; }
     public String getNotes() { return notes; }
     public boolean isCompleted() { return completed; }
+    public boolean isExcludeExtremes() { return excludeExtremes; }
     public String getLastEmailedTo() { return lastEmailedTo; }
     public Instant getLastEmailedAt() { return lastEmailedAt; }
     public String getReminderToken() { return reminderToken; }
@@ -102,6 +109,8 @@ public class Schedule {
     public void setReminderMinutesBefore(int minutes) { this.reminderMinutesBefore = minutes; }
     public void setNotes(String notes) { this.notes = notes; }
     public void setCompleted(boolean completed) { this.completed = completed; }
+
+    public void setExcludeExtremes(boolean excludeExtremes) { this.excludeExtremes = excludeExtremes; }
 
     public void setEmailed(String recipients, Instant at) {
         this.lastEmailedTo = recipients;

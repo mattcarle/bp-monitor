@@ -27,6 +27,7 @@ function toInput(s: Schedule, completed: boolean): ScheduleInput {
     reminderMinutesBefore: s.reminderMinutesBefore,
     notes: s.notes,
     completed,
+    excludeExtremes: s.excludeExtremes,
   };
 }
 
