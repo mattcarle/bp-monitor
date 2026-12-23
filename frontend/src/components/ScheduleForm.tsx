@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, type Schedule, type ScheduleInput } from '../api';
 import { addDays, defaultTimes, timestampWithYear, todayIso } from '../dates';
+import { useAuth } from '../auth/AuthContext';
 import DatePicker from './DatePicker';
 import { FormError, Modal } from './ui';
 
@@ -17,6 +18,7 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
   onEmailResults?: () => void;
   onClose: () => void;
 }) {
+  const demo = useAuth().user?.demo ?? false; // the Demo account can't send emails
   const editing = schedule !== undefined;
   const frozen = schedule?.completed ?? false; // a completed schedule is read-only until it is reopened
   const locked = (schedule?.hasReadings ?? false) || frozen; // number of readings and times can't change once there are readings
@@ -27,7 +29,7 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
   const [perDay, setPerDay] = useState(schedule?.readingsPerDay ?? 2);
   const [times, setTimes] = useState<string[]>(() => schedule?.readingTimes ?? defaultTimes(2));
   const [timesTouched, setTimesTouched] = useState(false);
-  const [reminders, setReminders] = useState(schedule?.remindersEnabled ?? true);
+  const [reminders, setReminders] = useState(!demo && (schedule?.remindersEnabled ?? true));
   const [minutes, setMinutes] = useState(schedule?.reminderMinutesBefore ?? 5);
   const [notes, setNotes] = useState(schedule?.notes ?? '');
   const [completed, setCompleted] = useState(schedule?.completed ?? false);
@@ -80,7 +82,7 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
       endDate,
       readingsPerDay: perDay,
       readingTimes: times,
-      remindersEnabled: reminders,
+      remindersEnabled: reminders && !demo,
       reminderMinutesBefore: minutes,
       notes: notes.trim() || null,
       completed,
@@ -136,11 +138,12 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
         {locked && !frozen && <p className="hint">The number of readings and their times can't be changed once readings have been entered.</p>}
 
         <label className="check">
-          <input type="checkbox" checked={reminders} disabled={frozen} onChange={(e) => setReminders(e.target.checked)} />
+          <input type="checkbox" checked={reminders} disabled={frozen || demo} onChange={(e) => setReminders(e.target.checked)} />
           Email Reminders
         </label>
+        {demo && <p className="hint">Reminder emails are turned off in the Demo account.</p>}
         <label htmlFor="minutes">Send reminder</label>
-        <select id="minutes" value={minutes} disabled={!reminders || frozen} onChange={(e) => setMinutes(Number(e.target.value))}>
+        <select id="minutes" value={minutes} disabled={!reminders || frozen || demo} onChange={(e) => setMinutes(Number(e.target.value))}>
           {REMINDER_OPTIONS.map((m) => <option key={m} value={m}>{m} minutes before</option>)}
         </select>
         {show('reminderMinutesBefore') && <p className="error">{show('reminderMinutesBefore')}</p>}
@@ -155,9 +158,10 @@ export default function ScheduleForm({ schedule, onSaved, onEmailResults, onClos
               <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} />
               Marked as Completed
             </label>
-            <button type="button" className="btn secondary" disabled={!canEmail} onClick={onEmailResults}>
+            <button type="button" className="btn secondary" disabled={!canEmail || demo} onClick={onEmailResults}>
               Email Results
             </button>
+            {demo && <p className="hint">Emailing results is turned off in the Demo account.</p>}
             {completed && !schedule.completed && <p className="hint">Save the schedule to email the results.</p>}
             {schedule.lastEmailedTo && schedule.lastEmailedAt && (
               <p className="hint">

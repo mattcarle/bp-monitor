@@ -1,5 +1,6 @@
 package com.carle7.bpmonitor.user;
 
+import com.carle7.bpmonitor.demo.DemoAccount;
 import com.carle7.bpmonitor.auth.api.ApiException;
 import com.carle7.bpmonitor.auth.api.Dtos.UserInfo;
 import com.carle7.bpmonitor.config.AppProperties;
@@ -45,15 +46,17 @@ public class UserController {
 
     private final AppUserRepository users;
     private final AppProperties props;
+    private final DemoAccount demo;
 
-    public UserController(AppUserRepository users, AppProperties props) {
+    public UserController(AppUserRepository users, AppProperties props, DemoAccount demo) {
+        this.demo = demo;
         this.users = users;
         this.props = props;
     }
 
     @GetMapping
     public UserInfo me(Authentication authentication) {
-        return UserInfo.of(profileOf(authentication));
+        return UserInfo.of(profileOf(authentication), demo.isDemo(profileOf(authentication)));
     }
 
     /**
@@ -77,7 +80,7 @@ public class UserController {
         }
         AppUser user = users.saveAndFlush(new AppUser(identity.getSubject(), email, request.fullName().trim(),
                 request.dateOfBirth(), request.gender(), resolveZone(request.timeZone())));
-        return ResponseEntity.status(HttpStatus.CREATED).body(UserInfo.of(user));
+        return ResponseEntity.status(HttpStatus.CREATED).body(UserInfo.of(user, demo.isDemo(user)));
     }
 
     /** The SPA reports the browser's time zone, so reminders and "missing" follow the user when they travel. */

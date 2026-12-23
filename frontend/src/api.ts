@@ -7,6 +7,8 @@ export interface UserInfo {
   dateOfBirth: string;
   gender: Gender;
   timeZone: string;
+  /** The shared Demo account: no emails (reminders or results), and its data is reset every night. */
+  demo: boolean;
 }
 
 /** Logged in at the shared identity provider, but no profile in this app yet. */

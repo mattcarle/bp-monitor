@@ -1,5 +1,6 @@
 package com.carle7.bpmonitor.auth.api;
 
+import com.carle7.bpmonitor.demo.DemoAccount;
 import com.carle7.bpmonitor.auth.PasskeyLookup;
 import com.carle7.bpmonitor.auth.ReturnTo;
 import com.carle7.bpmonitor.auth.api.Dtos.PendingProfile;
@@ -32,8 +33,10 @@ public class AuthApiController {
 
     private final AppUserRepository users;
     private final AppProperties props;
+    private final DemoAccount demo;
 
-    public AuthApiController(AppUserRepository users, AppProperties props) {
+    public AuthApiController(AppUserRepository users, AppProperties props, DemoAccount demo) {
+        this.demo = demo;
         this.users = users;
         this.props = props;
     }
@@ -44,7 +47,7 @@ public class AuthApiController {
                 || !authentication.isAuthenticated()) {
             return new SessionStatus(null, null, false);
         }
-        UserInfo user = users.findByExternalId(authentication.getName()).map(UserInfo::of).orElse(null);
+        UserInfo user = users.findByExternalId(authentication.getName()).map(u -> UserInfo.of(u, demo.isDemo(u))).orElse(null);
         PendingProfile pending = null;
         if (user == null && authentication.getPrincipal() instanceof OidcUser oidc) {
             pending = new PendingProfile(oidc.getEmail(), oidc.getFullName());

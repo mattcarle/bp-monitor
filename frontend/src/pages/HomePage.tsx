@@ -170,7 +170,7 @@ export default function HomePage() {
       const saved = await api.updateSchedule(schedule.id, toInput(schedule, true));
       await reloadAll(saved.id);
       close();
-      setEmailDialog({ intro: 'Marked as complete.' });
+      if (!user?.demo) setEmailDialog({ intro: 'Marked as complete.' }); // the Demo account can't send emails
     } catch (e) {
       setDialogError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
     } finally {
@@ -219,6 +219,11 @@ export default function HomePage() {
       </header>
 
       <main className="page">
+        {user?.demo && (
+          <p className="banner" role="note">
+            You're using the Demo account. Emails are turned off, and your changes are reset every night.
+          </p>
+        )}
         {notice && <p className="notice banner" role="status">{notice}</p>}
         {error && <p className="error banner" role="alert">{error}</p>}
 
@@ -276,7 +281,10 @@ export default function HomePage() {
                     {grid.schedule.lastEmailedTo && grid.schedule.lastEmailedAt && (
                       <p className="hint">Latest results emailed to {grid.schedule.lastEmailedTo} on {timestampWithYear(grid.schedule.lastEmailedAt)}.</p>
                     )}
-                    <button type="button" className="btn secondary" onClick={() => setEmailDialog({})}>Email Results</button>
+                    <button type="button" className="btn secondary" disabled={user?.demo}
+                            title={user?.demo ? 'Emailing results is turned off in the Demo account' : undefined}
+                            onClick={() => setEmailDialog({})}>Email Results</button>
+                    {user?.demo && <p className="hint">Emailing results is turned off in the Demo account.</p>}
                   </>
                 ) : (
                   <button type="button" className="btn" disabled={busy}

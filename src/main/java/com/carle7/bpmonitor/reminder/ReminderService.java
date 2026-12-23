@@ -1,5 +1,6 @@
 package com.carle7.bpmonitor.reminder;
 
+import com.carle7.bpmonitor.demo.DemoAccount;
 import jakarta.mail.MessagingException;
 import com.carle7.bpmonitor.config.AppProperties;
 import com.carle7.bpmonitor.reading.ReadingGrid;
@@ -37,9 +38,11 @@ public class ReminderService {
     private final JavaMailSender sender;
     private final AppProperties props;
     private final Clock clock;
+    private final DemoAccount demo;
 
     public ReminderService(ScheduleRepository schedules, ReadingRepository readings, ReminderLogRepository sentLog,
-                           JavaMailSender sender, AppProperties props, Clock clock) {
+                           JavaMailSender sender, AppProperties props, Clock clock, DemoAccount demo) {
+        this.demo = demo;
         this.schedules = schedules;
         this.readings = readings;
         this.sentLog = sentLog;
@@ -66,6 +69,7 @@ public class ReminderService {
         int sent = 0;
         // padded by a day each side: users are in different time zones
         for (Schedule schedule : schedules.findReminderCandidates(utcDay.minusDays(1), utcDay.plusDays(1))) {
+            if (demo.isDemo(schedule.getUser())) continue;   // the shared Demo account never gets emails
             ZoneId zone = schedule.getUser().zone();
             ZonedDateTime zNow = now.atZone(zone);
             List<LocalTime> times = schedule.times();

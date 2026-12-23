@@ -1,5 +1,6 @@
 package com.carle7.bpmonitor.results;
 
+import com.carle7.bpmonitor.demo.DemoAccount;
 import jakarta.mail.MessagingException;
 import com.carle7.bpmonitor.auth.api.ApiException;
 import com.carle7.bpmonitor.auth.api.Dtos;
@@ -51,9 +52,11 @@ public class ResultsMailService {
     private final JavaMailSender sender;
     private final AppProperties props;
     private final Clock clock;
+    private final DemoAccount demo;
 
     public ResultsMailService(ScheduleRepository schedules, ReadingRepository readings, AppUserRepository users,
-                              JavaMailSender sender, AppProperties props, Clock clock) {
+                              JavaMailSender sender, AppProperties props, Clock clock, DemoAccount demo) {
+        this.demo = demo;
         this.schedules = schedules;
         this.readings = readings;
         this.users = users;
@@ -65,6 +68,9 @@ public class ResultsMailService {
     @Transactional
     public void emailResults(String subject, Long scheduleId, List<String> recipientInput) {
         AppUser user = users.findByExternalId(subject).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Not logged in."));
+        if (demo.isDemo(user)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Emailing results is turned off in the Demo account.");
+        }
         Schedule schedule = schedules.findByIdAndUserId(scheduleId, user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Schedule not found."));
         if (!schedule.isCompleted()) {

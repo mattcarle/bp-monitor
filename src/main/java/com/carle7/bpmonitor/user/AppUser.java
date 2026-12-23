@@ -100,5 +100,13 @@ public class AppUser {
         this.email = newEmail;
         this.username = newEmail.toLowerCase();
     }
+    /** Puts the profile back to the given values (the Demo account is reset every night). */
+    public void resetProfile(String fullName, LocalDate dateOfBirth, Gender gender, String timeZone) {
+        this.fullName = fullName;
+        this.dateOfBirth = dateOfBirth;
+        this.gender = gender;
+        this.timeZone = timeZone;
+    }
+
     public void setActive(boolean active) { this.active = active; }
 }

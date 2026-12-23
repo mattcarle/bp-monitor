@@ -20,11 +20,12 @@ public final class Dtos {
     public record ValidationError(String message, Map<String, String> fieldErrors) {
     }
 
+    /** {@code demo} is true for the shared Demo account, which can't send emails (reminders or results). */
     public record UserInfo(String username, String email, String fullName, LocalDate dateOfBirth, Gender gender,
-                           String timeZone) {
-        public static UserInfo of(AppUser u) {
+                           String timeZone, boolean demo) {
+        public static UserInfo of(AppUser u, boolean demo) {
             return new UserInfo(u.getUsername(), u.getEmail(), u.getFullName(), u.getDateOfBirth(), u.getGender(),
-                    u.getTimeZone());
+                    u.getTimeZone(), demo);
         }
     }
 
